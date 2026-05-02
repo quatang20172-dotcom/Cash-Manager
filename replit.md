@@ -56,6 +56,8 @@ A cashback platform connecting Vietnamese shoppers and sellers on Shopee.
 - `mission_templates` — daily mission definitions (category, target, XP/coin reward)
 - `user_daily_missions` — per-user daily mission instances with progress tracking
 - `spin_results` — history of lucky wheel spins per user
+- `blog_categories` — blog category definitions with color labels
+- `blog_posts` — blog posts with title, slug, content (markdown), excerpt, cover image, status (draft/published/archived), author, category, view count
 
 ### API Routes (artifacts/api-server/src/routes/)
 - `/api/auth/*` — register, login, logout, me
@@ -70,6 +72,10 @@ A cashback platform connecting Vietnamese shoppers and sellers on Shopee.
 - `/api/admin/*` — admin-only: dashboard stats, users CRUD, withdrawals approval, orders/links, platform settings (requires role=admin)
 - `/api/activity/*` — fake activity notifications (GET feed, admin CRUD)
 - `/api/gamification/*` — status, checkin, missions, mission claim, spin wheel, leaderboard, admin mission CRUD
+- `/api/blog/posts` — list published posts (paginated, category filter)
+- `/api/blog/posts/:slug` — get single published post (increments view count)
+- `/api/blog/categories` — list categories
+- `/api/blog/admin/*` — admin CRUD for posts and categories (admin only)
 
 ### Frontend Pages (artifacts/shopee-cash-mmo/src/pages/)
 - `/login`, `/register` — auth pages
@@ -90,6 +96,10 @@ A cashback platform connecting Vietnamese shoppers and sellers on Shopee.
 - `/admin/activity` — manage fake activity notification templates
 - `/admin/gamification` — manage mission templates (CRUD, toggle active, set rewards)
 - `/gamification` — user gamification dashboard: level/XP card, check-in calendar, daily missions, lucky spin wheel, leaderboard
+- `/blog` — public blog listing (featured post hero, category filter tabs, grid cards, search)
+- `/blog/:slug` — blog post detail with full markdown rendering (react-markdown)
+- `/admin/blog` — admin blog management: list/create/edit posts with inline markdown editor + toolbar + preview toggle; category CRUD
+- `/seller/tools` — seller support hub: commission calculator, link performance stats, optimization tips, FAQ accordion
 
 ### Auth Pattern
 - Token-based: SHA-256 hash stored in DB, base64 encoded `userId:random` token

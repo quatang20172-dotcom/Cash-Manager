@@ -15,6 +15,7 @@ import adminRouter from "./admin";
 import couponsRouter from "./coupons";
 import activityRouter from "./activity";
 import gamificationRouter from "./gamification";
+import blogRouter from "./blog";
 
 const router: IRouter = Router();
 
@@ -34,5 +35,6 @@ router.use("/admin", adminRouter);
 router.use("/coupons", couponsRouter);
 router.use("/activity", activityRouter);
 router.use("/gamification", gamificationRouter);
+router.use("/blog", blogRouter);
 
 export default router;

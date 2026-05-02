@@ -29,6 +29,10 @@ import AdminCoupons from "@/pages/admin/coupons";
 import AdminActivity from "@/pages/admin/activity";
 import AdminGamification from "@/pages/admin/gamification";
 import GamificationPage from "@/pages/gamification";
+import AdminBlog from "@/pages/admin/blog";
+import BlogList from "@/pages/blog";
+import BlogPost from "@/pages/blog-post";
+import SellerTools from "@/pages/seller/tools";
 
 const queryClient = new QueryClient();
 
@@ -68,6 +72,7 @@ function AppRoutes() {
       <Route path="/admin/coupons" component={AdminCoupons} />
       <Route path="/admin/activity" component={AdminActivity} />
       <Route path="/admin/gamification" component={AdminGamification} />
+      <Route path="/admin/blog" component={AdminBlog} />
 
       {/* All other pages — inside AppLayout */}
       <Route>
@@ -79,6 +84,8 @@ function AppRoutes() {
             <Route path="/affiliate" component={Affiliate} />
             <Route path="/coupons" component={Coupons} />
             <Route path="/gamification" component={GamificationPage} />
+            <Route path="/blog/:slug" component={BlogPost} />
+            <Route path="/blog" component={BlogList} />
 
             {/* Protected shopper routes */}
             <Route path="/orders" component={() => <ProtectedRoute component={Orders} allowedRoles={["shopper", "admin"]} />} />
@@ -89,6 +96,7 @@ function AppRoutes() {
             <Route path="/seller" component={() => <ProtectedRoute component={SellerDashboard} allowedRoles={["seller", "admin"]} />} />
             <Route path="/seller/campaigns" component={() => <ProtectedRoute component={SellerCampaigns} allowedRoles={["seller", "admin"]} />} />
             <Route path="/seller/orders" component={() => <ProtectedRoute component={SellerOrders} allowedRoles={["seller", "admin"]} />} />
+            <Route path="/seller/tools" component={() => <ProtectedRoute component={SellerTools} allowedRoles={["seller", "admin"]} />} />
 
             <Route component={NotFound} />
           </Switch>
