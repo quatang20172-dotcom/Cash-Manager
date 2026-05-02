@@ -11,3 +11,4 @@ export * from "./coupons";
 export * from "./fake_notifications";
 export * from "./gamification";
 export * from "./blog";
+export * from "./guides";

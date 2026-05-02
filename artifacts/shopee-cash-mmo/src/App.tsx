@@ -30,8 +30,13 @@ import AdminActivity from "@/pages/admin/activity";
 import AdminGamification from "@/pages/admin/gamification";
 import GamificationPage from "@/pages/gamification";
 import AdminBlog from "@/pages/admin/blog";
+import AdminGuides from "@/pages/admin/guides";
+import AdminFaqs from "@/pages/admin/faqs";
 import BlogList from "@/pages/blog";
 import BlogPost from "@/pages/blog-post";
+import GuidesPage from "@/pages/guides";
+import GuideDetail from "@/pages/guide-detail";
+import FaqPage from "@/pages/faq";
 import SellerTools from "@/pages/seller/tools";
 
 const queryClient = new QueryClient();
@@ -73,6 +78,8 @@ function AppRoutes() {
       <Route path="/admin/activity" component={AdminActivity} />
       <Route path="/admin/gamification" component={AdminGamification} />
       <Route path="/admin/blog" component={AdminBlog} />
+      <Route path="/admin/guides" component={AdminGuides} />
+      <Route path="/admin/faqs" component={AdminFaqs} />
 
       {/* All other pages — inside AppLayout */}
       <Route>
@@ -86,6 +93,9 @@ function AppRoutes() {
             <Route path="/gamification" component={GamificationPage} />
             <Route path="/blog/:slug" component={BlogPost} />
             <Route path="/blog" component={BlogList} />
+            <Route path="/huong-dan/:slug" component={GuideDetail} />
+            <Route path="/huong-dan" component={GuidesPage} />
+            <Route path="/faq" component={FaqPage} />
 
             {/* Protected shopper routes */}
             <Route path="/orders" component={() => <ProtectedRoute component={Orders} allowedRoles={["shopper", "admin"]} />} />

@@ -16,6 +16,7 @@ import couponsRouter from "./coupons";
 import activityRouter from "./activity";
 import gamificationRouter from "./gamification";
 import blogRouter from "./blog";
+import guidesRouter from "./guides";
 
 const router: IRouter = Router();
 
@@ -36,5 +37,6 @@ router.use("/coupons", couponsRouter);
 router.use("/activity", activityRouter);
 router.use("/gamification", gamificationRouter);
 router.use("/blog", blogRouter);
+router.use("/guides", guidesRouter);
 
 export default router;
