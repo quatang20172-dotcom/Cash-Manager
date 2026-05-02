@@ -24,6 +24,7 @@ import {
   BadgeCheck,
   Wallet,
   ArrowRight,
+  Link2,
 } from "lucide-react";
 
 const API_BASE = "/api";
@@ -39,6 +40,23 @@ interface ProductPreview {
   shopName: string | null;
   rating: number | null;
   totalSold: number | null;
+  cashbackPercent: number;
+  cashbackAmount: number | null;
+  originalUrl: string;
+  available: boolean;
+}
+
+interface SuggestedProduct {
+  platform: string;
+  shopId: string | null;
+  itemId: string | null;
+  dealId?: number;
+  productTitle: string | null;
+  productImage: string | null;
+  productPrice: number | null;
+  shopName: string | null;
+  rating: number | null;
+  totalSold: number;
   cashbackPercent: number;
   cashbackAmount: number | null;
   originalUrl: string;
@@ -298,6 +316,9 @@ export default function Affiliate() {
   const [loadingLinks, setLoadingLinks] = useState(false);
   const [showAllLinks, setShowAllLinks] = useState(false);
   const [phoneError, setPhoneError] = useState("");
+  const [suggestions, setSuggestions] = useState<SuggestedProduct[]>([]);
+  const [loadingSuggestions, setLoadingSuggestions] = useState(false);
+  const [quickSaving, setQuickSaving] = useState<string | null>(null); // unique key being saved
 
   // Validate phone
   function validatePhone(val: string): boolean {
@@ -353,6 +374,21 @@ export default function Affiliate() {
     if (phoneError) validatePhone(val);
   };
 
+  const fetchSuggestions = useCallback(async (url: string) => {
+    setSuggestions([]);
+    setLoadingSuggestions(true);
+    try {
+      const res = await fetch(`${API_BASE}/affiliate/suggestions?url=${encodeURIComponent(url)}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      setSuggestions(Array.isArray(data) ? data : []);
+    } catch {
+      /* silent */
+    } finally {
+      setLoadingSuggestions(false);
+    }
+  }, []);
+
   const fetchPreview = useCallback(async () => {
     const trimmed = inputUrl.trim();
     if (!trimmed) return;
@@ -365,6 +401,7 @@ export default function Affiliate() {
 
     setLoading(true);
     setPreview(null);
+    setSuggestions([]);
 
     try {
       const res = await fetch(`${API_BASE}/affiliate/preview?url=${encodeURIComponent(trimmed)}`);
@@ -374,12 +411,68 @@ export default function Affiliate() {
         return;
       }
       setPreview(data);
+      // Fetch similar products in background (Shopee only)
+      if (platform === "shopee") fetchSuggestions(trimmed);
     } catch {
       toast({ title: "Không thể kết nối máy chủ", variant: "destructive" });
     } finally {
       setLoading(false);
     }
-  }, [inputUrl, toast]);
+  }, [inputUrl, toast, fetchSuggestions]);
+
+  // Load trending suggestions on mount
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { fetchSuggestions(""); }, []);
+
+  // Quick save: create link from a suggestion card directly
+  const handleQuickSave = useCallback(async (product: SuggestedProduct) => {
+    if (!isAuthenticated && !validatePhone(phone)) {
+      toast({ title: "Nhập SĐT để tạo link", description: "Điền SĐT vào ô phía trên trước", variant: "destructive" });
+      return;
+    }
+    if (!isAuthenticated) savePhone(phone);
+
+    const savingKey = String(product.dealId ?? product.itemId ?? product.originalUrl);
+    setQuickSaving(savingKey);
+    try {
+      const body: Record<string, any> = {
+        url: product.originalUrl,
+        platform: product.platform,
+        shopId: product.shopId,
+        itemId: product.itemId,
+        productTitle: product.productTitle,
+        productImage: product.productImage,
+        productPrice: product.productPrice,
+        shopName: product.shopName,
+        cashbackPercent: product.cashbackPercent,
+      };
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (isAuthenticated && localStorage.getItem("token")) {
+        headers["Authorization"] = `Bearer ${localStorage.getItem("token")}`;
+      } else {
+        body.phone = phone;
+      }
+
+      const res = await fetch(`${API_BASE}/affiliate/links`, { method: "POST", headers, body: JSON.stringify(body) });
+      const data = await res.json();
+      if (!res.ok) { toast({ title: "Lỗi", description: data.message, variant: "destructive" }); return; }
+
+      try {
+        const base = window.location.origin;
+        const basePath = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
+        await navigator.clipboard.writeText(`${base}${basePath}/api/affiliate/go/${data.trackingCode}`);
+        toast({ title: "✅ Link đã tạo & sao chép!", description: product.productTitle?.slice(0, 40) ?? "" });
+      } catch {
+        toast({ title: "✅ Link đã tạo thành công!" });
+      }
+
+      setMyLinks(prev => [data, ...prev]);
+    } catch {
+      toast({ title: "Không thể tạo link", variant: "destructive" });
+    } finally {
+      setQuickSaving(null);
+    }
+  }, [isAuthenticated, phone, toast]);
 
   const handleSave = useCallback(async () => {
     if (!preview) return;
@@ -631,6 +724,99 @@ export default function Affiliate() {
       {preview && !loading && (
         <div className="mb-4">
           <ProductCard preview={preview} onSave={handleSave} saving={saving} />
+        </div>
+      )}
+
+      {/* Similar products suggestions */}
+      {(loadingSuggestions || suggestions.length > 0) && (
+        <div className="mt-6 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-bold text-gray-800 text-sm flex items-center gap-2">
+              <span className="w-5 h-5 rounded-full bg-orange-100 flex items-center justify-center text-orange-500 text-[10px] font-bold">✦</span>
+              Sản phẩm tương tự
+              <span className="text-gray-400 font-normal text-xs">· ưu tiên bán chạy</span>
+            </h2>
+            {!loadingSuggestions && suggestions.length > 0 && (
+              <span className="text-[10px] text-gray-400">{suggestions.length} gợi ý</span>
+            )}
+          </div>
+
+          {loadingSuggestions ? (
+            <div className="grid grid-cols-2 gap-2">
+              {[1,2,3,4].map(i => (
+                <div key={i} className="bg-white rounded-xl border border-gray-100 p-3 space-y-2">
+                  <Skeleton className="w-full aspect-square rounded-lg" />
+                  <Skeleton className="h-3 w-full" />
+                  <Skeleton className="h-3 w-2/3" />
+                  <Skeleton className="h-8 w-full rounded-lg" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2">
+              {suggestions.map((s) => {
+                const savingKey = String(s.dealId ?? s.itemId ?? s.originalUrl);
+                const isSaving = quickSaving === savingKey;
+                return (
+                  <div key={s.dealId ?? `${s.shopId}-${s.itemId}-${s.originalUrl}`} className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden flex flex-col">
+                    {/* Product image */}
+                    <div className="relative">
+                      {s.productImage ? (
+                        <img src={s.productImage} alt={s.productTitle ?? ""} className="w-full aspect-square object-cover" />
+                      ) : (
+                        <div className="w-full aspect-square bg-gray-100 flex items-center justify-center">
+                          <ShoppingCart className="w-8 h-8 text-gray-300" />
+                        </div>
+                      )}
+                      {/* Sold badge */}
+                      {s.totalSold > 0 && (
+                        <span className="absolute bottom-1.5 left-1.5 bg-black/60 text-white text-[9px] font-semibold px-1.5 py-0.5 rounded-full">
+                          Đã bán {s.totalSold >= 1000 ? `${(s.totalSold/1000).toFixed(1)}k` : s.totalSold}
+                        </span>
+                      )}
+                      {/* Cashback badge */}
+                      <span className="absolute top-1.5 right-1.5 bg-orange-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full">
+                        -{s.cashbackPercent}%
+                      </span>
+                    </div>
+
+                    <div className="p-2.5 flex flex-col flex-1">
+                      <p className="text-xs font-medium text-gray-800 line-clamp-2 leading-tight mb-1.5 flex-1">
+                        {s.productTitle ?? "Sản phẩm Shopee"}
+                      </p>
+                      <div className="flex items-center justify-between mb-2">
+                        <div>
+                          {s.productPrice && (
+                            <p className="text-orange-600 font-bold text-xs">{formatCurrency(s.productPrice)}</p>
+                          )}
+                          {s.cashbackAmount && (
+                            <p className="text-green-600 text-[10px] font-medium">Hoàn ~{formatCurrency(s.cashbackAmount)}</p>
+                          )}
+                        </div>
+                        {s.rating && (
+                          <p className="text-[9px] text-yellow-500 flex items-center gap-0.5">
+                            <Star className="w-2.5 h-2.5 fill-current" />{s.rating}
+                          </p>
+                        )}
+                      </div>
+
+                      <button
+                        onClick={() => handleQuickSave(s)}
+                        disabled={isSaving}
+                        className="w-full h-8 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-[11px] font-bold transition-colors disabled:opacity-50 flex items-center justify-center gap-1"
+                      >
+                        {isSaving ? (
+                          <span className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                        ) : (
+                          <><Link2 className="w-3 h-3" /> Tạo link nhanh</>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 

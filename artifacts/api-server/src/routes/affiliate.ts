@@ -1,6 +1,6 @@
 import { Router } from "express";
-import { db, affiliateLinksTable, usersTable } from "@workspace/db";
-import { eq, desc } from "drizzle-orm";
+import { db, affiliateLinksTable, usersTable, dealsTable } from "@workspace/db";
+import { eq, desc, ilike, or, ne, sql } from "drizzle-orm";
 import { randomBytes } from "crypto";
 import { optionalAuth, AuthRequest } from "../middlewares/auth";
 import { logger } from "../lib/logger";
@@ -76,6 +76,107 @@ function buildSubId(userId: number | null, phone: string | null): string {
   if (phone) return `p${phone.replace(/\D/g, "").slice(-8)}`;
   return "anon";
 }
+
+const SHOPEE_HEADERS = {
+  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "Referer": "https://shopee.vn/",
+  "Accept": "application/json",
+  "Accept-Language": "vi-VN,vi;q=0.9",
+  "x-api-source": "pc",
+};
+
+// GET /api/affiliate/suggestions?url=...&keyword=...&category=... (public)
+// Returns similar deals from the platform DB, sorted by total_orders desc
+router.get("/suggestions", async (req, res) => {
+  const { url, keyword: qKeyword, category: qCategory } = req.query as Record<string, string>;
+
+  let searchKeyword = qKeyword?.trim() ?? "";
+  let searchCategory = qCategory?.trim() ?? "";
+
+  // Extract keyword + category from Shopee product URL if provided
+  if (url && !searchKeyword) {
+    const parsed = parseShopeeUrl(url);
+    if (parsed) {
+      try {
+        const data = await fetchShopeeProduct(parsed.shopId, parsed.itemId);
+        const item = data?.data?.item_basic || data?.item_basic;
+        if (item?.name) {
+          // Take first 3 meaningful words as keyword
+          searchKeyword = (item.name as string)
+            .split(/\s+/)
+            .filter((w: string) => w.length > 1)
+            .slice(0, 3)
+            .join(" ");
+        }
+      } catch { /* fallback to empty */ }
+    }
+  }
+
+  try {
+    let deals;
+
+    if (searchKeyword) {
+      // First: keyword-matched deals in same category or any category, sorted by sales
+      const kwFilter = or(
+        ilike(dealsTable.title, `%${searchKeyword}%`),
+        ilike(dealsTable.shopName, `%${searchKeyword}%`)
+      );
+      deals = await db
+        .select()
+        .from(dealsTable)
+        .where(sql`${dealsTable.isActive} = true AND (${kwFilter})`)
+        .orderBy(desc(dealsTable.totalOrders), desc(dealsTable.isTrending))
+        .limit(8);
+
+      // If fewer than 4 keyword matches, pad with trending deals
+      if (deals.length < 4) {
+        const existingIds = deals.map(d => d.id);
+        const trending = await db
+          .select()
+          .from(dealsTable)
+          .where(sql`${dealsTable.isActive} = true AND ${dealsTable.id} != ALL(ARRAY[${sql.raw(existingIds.length ? existingIds.join(",") : "0")}]::int[])`)
+          .orderBy(desc(dealsTable.totalOrders), desc(dealsTable.isTrending))
+          .limit(8 - deals.length);
+        deals = [...deals, ...trending];
+      }
+    } else {
+      // No keyword — return top-selling / trending deals
+      deals = await db
+        .select()
+        .from(dealsTable)
+        .where(sql`${dealsTable.isActive} = true`)
+        .orderBy(desc(dealsTable.totalOrders), desc(dealsTable.isTrending))
+        .limit(8);
+    }
+
+    const suggestions = deals.map(d => {
+      const price = d.discountedPrice ? Number(d.discountedPrice) : Number(d.originalPrice);
+      const cb = Number(d.cashbackPercent);
+      const parsed = parseShopeeUrl(d.shopeeUrl);
+      return {
+        platform: "shopee",
+        shopId: parsed?.shopId ?? null,
+        itemId: parsed?.itemId ?? null,
+        dealId: d.id,
+        productTitle: d.title,
+        productImage: d.imageUrl,
+        productPrice: price || null,
+        shopName: d.shopName,
+        rating: d.rating ? Number(d.rating) : null,
+        totalSold: d.totalOrders,
+        cashbackPercent: cb,
+        cashbackAmount: price ? Math.round(price * cb / 100) : null,
+        originalUrl: d.shopeeUrl,
+        available: true,
+      };
+    });
+
+    res.json(suggestions);
+  } catch (err) {
+    logger.warn({ err }, "Suggestions fetch failed");
+    res.json([]);
+  }
+});
 
 // GET /api/affiliate/preview?url=... (public)
 router.get("/preview", optionalAuth, async (req: AuthRequest, res) => {
