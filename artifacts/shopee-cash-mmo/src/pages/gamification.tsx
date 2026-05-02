@@ -33,6 +33,8 @@ interface GamStatus {
 }
 interface Mission {
   id: number; title: string; description: string; category: string;
+  ctaUrl?: string | null; ctaLabel?: string | null;
+  instructions?: string | null; iconEmoji?: string | null;
   progress: number; targetValue: number; isCompleted: boolean; isClaimed: boolean;
   rewardXp: number; rewardCoins: number;
 }
@@ -108,6 +110,7 @@ export default function Gamification() {
   const { user, isAuthenticated } = useAuth();
   const [status, setStatus] = useState<GamStatus | null>(null);
   const [missions, setMissions] = useState<Mission[]>([]);
+  const [expandedMission, setExpandedMission] = useState<number | null>(null);
   const [leaderboard, setLeaderboard] = useState<LeaderRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [checkinAnim, setCheckinAnim] = useState<{ xp: number; coins: number; streak: number } | null>(null);
@@ -372,11 +375,17 @@ export default function Gamification() {
               <div className="space-y-3">
                 {missions.map(m => {
                   const pct = Math.min(100, Math.round(m.progress / m.targetValue * 100));
-                  const catEmoji: Record<string, string> = { link: "🔗", checkin: "📅", spin: "🎡", cashback: "💰" };
+                  const catEmoji: Record<string, string> = {
+                    link: "🔗", checkin: "📅", spin: "🎡", cashback: "💰",
+                    share: "📣", promo: "📢", custom: "🎯",
+                  };
+                  const icon = m.iconEmoji || catEmoji[m.category] || "🎯";
+                  const expanded = expandedMission === m.id;
+                  const hasDetails = !!(m.instructions || m.ctaUrl);
                   return (
                     <div key={m.id} className={`rounded-xl border p-3 transition-all ${m.isClaimed ? "opacity-60 bg-gray-50" : m.isCompleted ? "border-green-200 bg-green-50" : "border-gray-100 bg-white"}`}>
                       <div className="flex items-start gap-3">
-                        <span className="text-xl">{catEmoji[m.category] ?? "🎯"}</span>
+                        <span className="text-xl">{icon}</span>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-sm font-semibold text-gray-800 leading-tight">{m.title}</span>
@@ -396,6 +405,15 @@ export default function Gamification() {
                               </div>
                             </div>
                           )}
+                          {hasDetails && (
+                            <button
+                              type="button"
+                              onClick={() => setExpandedMission(expanded ? null : m.id)}
+                              className="mt-1.5 text-[11px] text-orange-600 hover:text-orange-700 font-semibold inline-flex items-center gap-0.5"
+                            >
+                              {expanded ? "▲ Ẩn hướng dẫn" : "▼ Xem hướng dẫn"}
+                            </button>
+                          )}
                         </div>
                         <div className="shrink-0">
                           {m.isClaimed ? (
@@ -412,6 +430,26 @@ export default function Gamification() {
                           )}
                         </div>
                       </div>
+
+                      {expanded && hasDetails && (
+                        <div className="mt-3 pt-3 border-t border-dashed border-gray-200 pl-9 space-y-2">
+                          {m.instructions && (
+                            <div className="text-xs text-gray-700 bg-orange-50/60 rounded-lg p-2.5 whitespace-pre-wrap leading-relaxed">
+                              {m.instructions}
+                            </div>
+                          )}
+                          {m.ctaUrl && (
+                            <a
+                              href={m.ctaUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-500 text-white text-xs font-bold hover:bg-orange-600 transition-colors"
+                            >
+                              {m.ctaLabel || "Mở liên kết"} ↗
+                            </a>
+                          )}
+                        </div>
+                      )}
                     </div>
                   );
                 })}

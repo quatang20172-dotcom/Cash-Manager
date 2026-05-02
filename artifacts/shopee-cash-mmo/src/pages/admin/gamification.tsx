@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
-import { Zap, Plus, Trash2, Edit2, Check, ToggleLeft, ToggleRight, Trophy } from "lucide-react";
+import { Zap, Plus, Trash2, Edit2, Check, ToggleLeft, ToggleRight, Trophy, Link2, ExternalLink, FileText } from "lucide-react";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 function api(path: string) { return `${BASE}/api/gamification${path}`; }
@@ -14,18 +14,24 @@ interface Mission {
   id: number; title: string; description: string; type: string;
   category: string; targetValue: number; rewardXp: number; rewardCoins: number;
   isActive: boolean; sortOrder: number;
+  ctaUrl?: string | null; ctaLabel?: string | null;
+  instructions?: string | null; iconEmoji?: string | null;
 }
 
 const CAT_LABELS: Record<string, { label: string; emoji: string; color: string }> = {
-  link: { label: "Tạo link", emoji: "🔗", color: "bg-orange-100 text-orange-700" },
-  checkin: { label: "Check-in", emoji: "📅", color: "bg-blue-100 text-blue-700" },
-  spin: { label: "Quay vòng", emoji: "🎡", color: "bg-purple-100 text-purple-700" },
-  cashback: { label: "Hoàn tiền", emoji: "💰", color: "bg-green-100 text-green-700" },
+  link:     { label: "Tạo link",   emoji: "🔗", color: "bg-orange-100 text-orange-700" },
+  checkin:  { label: "Check-in",   emoji: "📅", color: "bg-blue-100 text-blue-700" },
+  spin:     { label: "Quay vòng",  emoji: "🎡", color: "bg-purple-100 text-purple-700" },
+  cashback: { label: "Hoàn tiền",  emoji: "💰", color: "bg-green-100 text-green-700" },
+  share:    { label: "Chia sẻ",    emoji: "📣", color: "bg-pink-100 text-pink-700" },
+  promo:    { label: "Quảng bá",   emoji: "📢", color: "bg-amber-100 text-amber-700" },
+  custom:   { label: "Tuỳ chỉnh",  emoji: "🎯", color: "bg-gray-100 text-gray-600" },
 };
 
 const EMPTY_FORM = {
   title: "", description: "", type: "daily", category: "link",
   targetValue: 1, rewardXp: 50, rewardCoins: 30, isActive: true, sortOrder: 0,
+  ctaUrl: "", ctaLabel: "", instructions: "", iconEmoji: "",
 };
 
 export default function AdminGamification() {
@@ -34,6 +40,7 @@ export default function AdminGamification() {
   const [editId, setEditId] = useState<number | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const res = await fetch(api("/admin/missions"), { headers: authH() });
@@ -58,20 +65,34 @@ export default function AdminGamification() {
 
   function openEdit(m: Mission) {
     setEditId(m.id);
-    setForm({ title: m.title, description: m.description, type: m.type, category: m.category, targetValue: m.targetValue, rewardXp: m.rewardXp, rewardCoins: m.rewardCoins, isActive: m.isActive, sortOrder: m.sortOrder });
+    setForm({
+      title: m.title, description: m.description, type: m.type, category: m.category,
+      targetValue: m.targetValue, rewardXp: m.rewardXp, rewardCoins: m.rewardCoins,
+      isActive: m.isActive, sortOrder: m.sortOrder,
+      ctaUrl: m.ctaUrl ?? "", ctaLabel: m.ctaLabel ?? "",
+      instructions: m.instructions ?? "", iconEmoji: m.iconEmoji ?? "",
+    });
+    setError(null);
     setShowForm(true);
   }
 
-  function cancelForm() { setShowForm(false); setEditId(null); setForm(EMPTY_FORM); }
+  function cancelForm() { setShowForm(false); setEditId(null); setForm(EMPTY_FORM); setError(null); }
 
   async function submitForm(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
+    setError(null);
     try {
       const url = editId ? api(`/admin/missions/${editId}`) : api("/admin/missions");
       const method = editId ? "PUT" : "POST";
       const res = await fetch(url, { method, headers: authH(), body: JSON.stringify(form) });
-      if (res.ok) { cancelForm(); load(); }
+      if (res.ok) {
+        cancelForm();
+        load();
+      } else {
+        const j = await res.json().catch(() => ({}));
+        setError(j.message || "Lưu thất bại");
+      }
     } finally { setSaving(false); }
   }
 
@@ -84,7 +105,7 @@ export default function AdminGamification() {
             <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">
               <Trophy className="w-5 h-5 text-yellow-500" /> Quản lý Gamification
             </h1>
-            <p className="text-sm text-gray-500 mt-0.5">Cấu hình nhiệm vụ hàng ngày cho người dùng</p>
+            <p className="text-sm text-gray-500 mt-0.5">Cấu hình nhiệm vụ hằng ngày — kèm link, hướng dẫn & nút hành động</p>
           </div>
         </div>
 
@@ -118,10 +139,13 @@ export default function AdminGamification() {
           <div className="flex items-center justify-between px-5 py-4 border-b border-gray-50">
             <div>
               <h2 className="font-bold text-gray-800 text-sm">Nhiệm vụ hằng ngày</h2>
-              <p className="text-xs text-gray-500 mt-0.5">Mỗi ngày hệ thống tự tạo 3 nhiệm vụ đầu tiên cho từng user</p>
+              <p className="text-xs text-gray-500 mt-0.5">
+                Mỗi ngày hệ thống tự gán 3 nhiệm vụ (theo thứ tự) cho từng user.
+                Có thể đính kèm <strong>link</strong> + <strong>hướng dẫn chi tiết</strong> cho các nhiệm vụ quảng bá.
+              </p>
             </div>
             <button
-              onClick={() => { setShowForm(true); setEditId(null); setForm(EMPTY_FORM); }}
+              onClick={() => { setShowForm(true); setEditId(null); setForm(EMPTY_FORM); setError(null); }}
               className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-orange-500 text-white text-sm font-semibold hover:bg-orange-600 transition-colors"
             >
               <Plus className="w-4 h-4" /> Thêm nhiệm vụ
@@ -134,22 +158,25 @@ export default function AdminGamification() {
               <p className="text-xs font-bold text-orange-700 uppercase tracking-wide">
                 {editId ? "Chỉnh sửa nhiệm vụ" : "Tạo nhiệm vụ mới"}
               </p>
-              <div className="grid grid-cols-2 gap-3">
+
+              {/* Row: title + short description */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs text-gray-600 mb-1 block">Tên nhiệm vụ</label>
+                  <label className="text-xs text-gray-600 mb-1 block">Tên nhiệm vụ *</label>
                   <input required value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
-                    placeholder="Tạo link hôm nay"
+                    placeholder="VD: Đăng bài giới thiệu ShopeeCash lên Facebook"
                     className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-300" />
                 </div>
                 <div>
-                  <label className="text-xs text-gray-600 mb-1 block">Mô tả</label>
+                  <label className="text-xs text-gray-600 mb-1 block">Mô tả ngắn *</label>
                   <input required value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
-                    placeholder="Tạo ít nhất 1 link hoàn tiền"
+                    placeholder="VD: Chia sẻ link giới thiệu ShopeeCash trên trang cá nhân"
                     className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-300" />
                 </div>
               </div>
 
-              <div className="grid grid-cols-4 gap-3">
+              {/* Row: category, target, rewards */}
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
                 <div>
                   <label className="text-xs text-gray-600 mb-1 block">Danh mục</label>
                   <select value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
@@ -158,7 +185,17 @@ export default function AdminGamification() {
                     <option value="checkin">📅 Check-in</option>
                     <option value="spin">🎡 Quay vòng</option>
                     <option value="cashback">💰 Hoàn tiền</option>
+                    <option value="share">📣 Chia sẻ</option>
+                    <option value="promo">📢 Quảng bá</option>
+                    <option value="custom">🎯 Tuỳ chỉnh</option>
                   </select>
+                </div>
+                <div>
+                  <label className="text-xs text-gray-600 mb-1 block">Icon (emoji)</label>
+                  <input maxLength={8} value={form.iconEmoji}
+                    onChange={e => setForm(f => ({ ...f, iconEmoji: e.target.value }))}
+                    placeholder="VD: 🚀"
+                    className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-300 text-center" />
                 </div>
                 <div>
                   <label className="text-xs text-gray-600 mb-1 block">Mục tiêu</label>
@@ -180,6 +217,38 @@ export default function AdminGamification() {
                 </div>
               </div>
 
+              {/* Row: CTA link + label */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div className="md:col-span-2">
+                  <label className="text-xs text-gray-600 mb-1 flex items-center gap-1">
+                    <Link2 className="w-3 h-3" /> Link gắn kèm (CTA — http/https)
+                  </label>
+                  <input type="url" value={form.ctaUrl}
+                    onChange={e => setForm(f => ({ ...f, ctaUrl: e.target.value }))}
+                    placeholder="https://shopee.vn/flash_sale  hoặc  https://www.facebook.com/share/..."
+                    className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-300 font-mono" />
+                </div>
+                <div>
+                  <label className="text-xs text-gray-600 mb-1 block">Nhãn nút</label>
+                  <input maxLength={60} value={form.ctaLabel}
+                    onChange={e => setForm(f => ({ ...f, ctaLabel: e.target.value }))}
+                    placeholder="VD: Đi tới Shopee"
+                    className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-300" />
+                </div>
+              </div>
+
+              {/* Instructions */}
+              <div>
+                <label className="text-xs text-gray-600 mb-1 flex items-center gap-1">
+                  <FileText className="w-3 h-3" /> Hướng dẫn chi tiết (hiển thị cho user khi mở nhiệm vụ)
+                </label>
+                <textarea rows={5} maxLength={5000} value={form.instructions}
+                  onChange={e => setForm(f => ({ ...f, instructions: e.target.value }))}
+                  placeholder={"VD:\n1. Bấm nút bên dưới để mở Shopee\n2. Chọn 1 sản phẩm bạn thích\n3. Quay lại app, dán link sản phẩm để tạo link hoàn tiền\n4. Chia sẻ link đó lên Facebook/Zalo cá nhân\n\n💡 Mẹo: viết caption hấp dẫn để bạn bè dễ click hơn."}
+                  className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-300 leading-relaxed" />
+                <p className="text-[10px] text-gray-400 mt-1">{form.instructions.length} / 5000 ký tự — xuống dòng được giữ nguyên khi hiển thị</p>
+              </div>
+
               <div className="flex items-center gap-4">
                 <label className="flex items-center gap-2 text-xs text-gray-600">
                   <input type="checkbox" checked={form.isActive} onChange={e => setForm(f => ({ ...f, isActive: e.target.checked }))} className="accent-orange-500" />
@@ -192,6 +261,10 @@ export default function AdminGamification() {
                     className="w-16 text-sm border border-gray-200 rounded-lg px-2 py-1 text-center focus:outline-none focus:ring-2 focus:ring-orange-300" />
                 </label>
               </div>
+
+              {error && (
+                <div className="text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2">{error}</div>
+              )}
 
               <div className="flex gap-2 pt-1">
                 <button type="submit" disabled={saving}
@@ -216,14 +289,25 @@ export default function AdminGamification() {
             <div className="divide-y divide-gray-50">
               {missions.map(m => {
                 const cat = CAT_LABELS[m.category] ?? { label: m.category, emoji: "🎯", color: "bg-gray-100 text-gray-600" };
+                const icon = m.iconEmoji || cat.emoji;
                 return (
                   <div key={m.id} className={`px-5 py-3.5 flex items-start gap-3 ${m.isActive ? "" : "opacity-50 bg-gray-50"}`}>
-                    <span className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold mt-0.5 ${cat.color}`}>
-                      {cat.emoji} {cat.label}
-                    </span>
+                    <span className="text-2xl shrink-0 leading-none mt-0.5">{icon}</span>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-gray-800">{m.title}</p>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="text-sm font-semibold text-gray-800">{m.title}</p>
+                        <span className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${cat.color}`}>{cat.label}</span>
+                        {m.ctaUrl && <span className="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700 flex items-center gap-1"><Link2 className="w-2.5 h-2.5" /> có link</span>}
+                        {m.instructions && <span className="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-700 flex items-center gap-1"><FileText className="w-2.5 h-2.5" /> hướng dẫn</span>}
+                      </div>
                       <p className="text-xs text-gray-500 mt-0.5">{m.description}</p>
+                      {m.ctaUrl && (
+                        <a href={m.ctaUrl} target="_blank" rel="noreferrer"
+                          className="text-[11px] text-blue-600 hover:underline mt-1 inline-flex items-center gap-1 break-all">
+                          <ExternalLink className="w-3 h-3" />
+                          {m.ctaLabel || m.ctaUrl}
+                        </a>
+                      )}
                       <div className="flex gap-3 mt-1 text-[10px] text-gray-400">
                         <span>Mục tiêu: {m.targetValue}</span>
                         <span>⭐ {m.rewardXp} XP</span>

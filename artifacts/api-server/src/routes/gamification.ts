@@ -283,6 +283,10 @@ router.get("/missions", requireAuth, async (req: AuthRequest, res) => {
         isClaimed: um.isClaimed,
         rewardXp: t.rewardXp,
         rewardCoins: t.rewardCoins,
+        ctaUrl: t.ctaUrl ?? null,
+        ctaLabel: t.ctaLabel ?? null,
+        instructions: t.instructions ?? null,
+        iconEmoji: t.iconEmoji ?? null,
       };
     }));
 
@@ -405,10 +409,71 @@ router.get("/admin/missions", requireAuth, async (req: AuthRequest, res) => {
   }
 });
 
+// Allowed mission categories (server-side validation)
+const ALLOWED_CATEGORIES = new Set(["link", "checkin", "spin", "cashback", "share", "promo", "custom"]);
+const ALLOWED_TYPES = new Set(["daily", "weekly"]);
+
+function sanitizeMissionPayload(body: any): { ok: true; data: any } | { ok: false; message: string } {
+  const title = String(body?.title ?? "").trim();
+  const description = String(body?.description ?? "").trim();
+  if (title.length === 0 || title.length > 200) return { ok: false, message: "Tên nhiệm vụ phải có 1-200 ký tự" };
+  if (description.length === 0 || description.length > 500) return { ok: false, message: "Mô tả ngắn phải có 1-500 ký tự" };
+
+  const type = String(body?.type ?? "daily");
+  if (!ALLOWED_TYPES.has(type)) return { ok: false, message: "Loại nhiệm vụ không hợp lệ" };
+  const category = String(body?.category ?? "");
+  if (!ALLOWED_CATEGORIES.has(category)) return { ok: false, message: "Danh mục không hợp lệ" };
+
+  const num = (v: any, def: number) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : def;
+  };
+  const targetValue = Math.max(1, Math.floor(num(body?.targetValue, 1)));
+  const rewardXp = Math.max(0, Math.floor(num(body?.rewardXp, 0)));
+  const rewardCoins = Math.max(0, Math.floor(num(body?.rewardCoins, 0)));
+  const sortOrder = Math.floor(num(body?.sortOrder, 0));
+
+  // Optional fields
+  const ctaUrlRaw = body?.ctaUrl == null ? "" : String(body.ctaUrl).trim();
+  let ctaUrl: string | null = null;
+  if (ctaUrlRaw.length > 0) {
+    if (ctaUrlRaw.length > 2000) return { ok: false, message: "Link CTA quá dài" };
+    try {
+      const u = new URL(ctaUrlRaw);
+      if (!["http:", "https:"].includes(u.protocol)) return { ok: false, message: "Link CTA phải là http(s)" };
+      ctaUrl = u.toString();
+    } catch {
+      return { ok: false, message: "Link CTA không hợp lệ" };
+    }
+  }
+  const ctaLabelRaw = body?.ctaLabel == null ? "" : String(body.ctaLabel).trim();
+  if (ctaLabelRaw.length > 60) return { ok: false, message: "Nhãn nút CTA tối đa 60 ký tự" };
+  const ctaLabel = ctaLabelRaw.length > 0 ? ctaLabelRaw : null;
+
+  const instructionsRaw = body?.instructions == null ? "" : String(body.instructions);
+  if (instructionsRaw.length > 5000) return { ok: false, message: "Hướng dẫn tối đa 5000 ký tự" };
+  const instructions = instructionsRaw.trim().length > 0 ? instructionsRaw : null;
+
+  const iconEmojiRaw = body?.iconEmoji == null ? "" : String(body.iconEmoji).trim();
+  if (iconEmojiRaw.length > 8) return { ok: false, message: "Emoji icon tối đa 8 ký tự" };
+  const iconEmoji = iconEmojiRaw.length > 0 ? iconEmojiRaw : null;
+
+  return {
+    ok: true,
+    data: {
+      title, description, type, category, targetValue, rewardXp, rewardCoins,
+      isActive: body?.isActive !== false,
+      sortOrder, ctaUrl, ctaLabel, instructions, iconEmoji,
+    },
+  };
+}
+
 router.post("/admin/missions", requireAuth, async (req: AuthRequest, res) => {
   if (!adminOnly(req, res)) return;
+  const v = sanitizeMissionPayload(req.body);
+  if (!v.ok) return res.status(400).json({ message: v.message });
   try {
-    const [created] = await db.insert(missionTemplatesTable).values(req.body).returning();
+    const [created] = await db.insert(missionTemplatesTable).values(v.data).returning();
     res.status(201).json(created);
   } catch (err) {
     logger.error({ err }, "Failed to create admin mission");
@@ -419,8 +484,11 @@ router.post("/admin/missions", requireAuth, async (req: AuthRequest, res) => {
 router.put("/admin/missions/:id", requireAuth, async (req: AuthRequest, res) => {
   if (!adminOnly(req, res)) return;
   const id = parseInt(req.params.id, 10);
+  if (!Number.isFinite(id)) return res.status(400).json({ message: "ID không hợp lệ" });
+  const v = sanitizeMissionPayload(req.body);
+  if (!v.ok) return res.status(400).json({ message: v.message });
   try {
-    const [updated] = await db.update(missionTemplatesTable).set(req.body).where(eq(missionTemplatesTable.id, id)).returning();
+    const [updated] = await db.update(missionTemplatesTable).set(v.data).where(eq(missionTemplatesTable.id, id)).returning();
     if (!updated) return res.status(404).json({ message: "Không tìm thấy" });
     res.json(updated);
   } catch (err) {

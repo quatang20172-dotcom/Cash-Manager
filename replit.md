@@ -54,7 +54,7 @@ A cashback platform connecting Vietnamese shoppers and sellers on Shopee.
 - `platform_settings` — key/value config store (commission rates, API keys, notification settings)
 - `commission_tiers` — per-platform SHARE-BASED commission split. Columns `system_percent / ref_l1_percent / ref_l2_percent / end_user_percent` are % SHARES of whatever commission a sale earns from the platform (must sum to 100, enforced by DB CHECK `commission_tiers_sum_chk`). `total_percent` is an informational reference rate (e.g. Shopee ~12%) used only for UI preview. Default seed: 70/15/10/5 for endUser/system/L1/L2 across all platforms. Admin UI at `/admin/settings` is a table editor with live preview showing effective % per tier given the reference rate. Endpoints: `GET/PUT /api/admin/commission-tiers`, `GET /api/admin/commission-tiers/preview?platform=&commissionPercent=&orderAmount=` returns the per-tier VND/% distribution for a given commission rate and order amount.
 - `user_gamification` — XP, level, coins, streak, spin tickets per user
-- `mission_templates` — daily mission definitions (category, target, XP/coin reward)
+- `mission_templates` — daily mission definitions (category, target, XP/coin reward, optional `cta_url`/`cta_label`/`instructions`/`icon_emoji` for promo-style missions with attached link + step-by-step guide)
 - `user_daily_missions` — per-user daily mission instances with progress tracking
 - `spin_results` — history of lucky wheel spins per user
 - `blog_categories` — blog category definitions with color labels

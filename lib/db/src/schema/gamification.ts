@@ -19,12 +19,16 @@ export const missionTemplatesTable = pgTable("mission_templates", {
   title: text("title").notNull(),
   description: text("description").notNull(),
   type: text("type").notNull().default("daily"), // daily | weekly
-  category: text("category").notNull(), // link | checkin | spin | cashback
+  category: text("category").notNull(), // link | checkin | spin | cashback | share | promo | custom
   targetValue: integer("target_value").notNull().default(1),
   rewardXp: integer("reward_xp").notNull().default(50),
   rewardCoins: integer("reward_coins").notNull().default(30),
   isActive: boolean("is_active").notNull().default(true),
   sortOrder: integer("sort_order").notNull().default(0),
+  ctaUrl: text("cta_url"),               // optional link button (e.g. https://shopee.vn/...)
+  ctaLabel: text("cta_label"),           // button label (e.g. "Mở Shopee", "Chia sẻ Facebook")
+  instructions: text("instructions"),    // detailed step-by-step guide (markdown-ish, plain text shown with line breaks)
+  iconEmoji: text("icon_emoji"),         // optional override emoji per mission
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
