@@ -60,7 +60,7 @@ function AppRoutes() {
 
             {/* Protected shopper routes */}
             <Route path="/orders" component={() => <ProtectedRoute component={Orders} allowedRoles={["shopper", "admin"]} />} />
-            <Route path="/wallet" component={() => <ProtectedRoute component={Wallet} allowedRoles={["shopper", "admin"]} />} />
+            <Route path="/wallet" component={Wallet} />
             <Route path="/profile" component={() => <ProtectedRoute component={Profile} allowedRoles={["shopper", "admin"]} />} />
 
             {/* Protected seller routes */}

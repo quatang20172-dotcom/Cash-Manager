@@ -10,6 +10,7 @@ import sellerRouter from "./seller";
 import affiliateRouter from "./affiliate";
 import statsRouter from "./stats";
 import userRouter from "./user";
+import otpRouter from "./otp";
 
 const router: IRouter = Router();
 
@@ -24,5 +25,6 @@ router.use("/seller", sellerRouter);
 router.use("/affiliate", affiliateRouter);
 router.use("/stats", statsRouter);
 router.use("/user", userRouter);
+router.use("/otp", otpRouter);
 
 export default router;

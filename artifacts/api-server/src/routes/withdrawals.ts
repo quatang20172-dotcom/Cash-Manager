@@ -1,12 +1,12 @@
 import { Router } from "express";
 import { db, withdrawalsTable, walletsTable, transactionsTable } from "@workspace/db";
 import { eq, sql, desc } from "drizzle-orm";
-import { requireAuth, AuthRequest } from "../middlewares/auth";
+import { requireAuthOrOtp, AuthRequest } from "../middlewares/auth";
 import { CreateWithdrawalBody } from "@workspace/api-zod";
 
 const router = Router();
 
-router.get("/", requireAuth, async (req: AuthRequest, res) => {
+router.get("/", requireAuthOrOtp, async (req: AuthRequest, res) => {
   const withdrawals = await db.select().from(withdrawalsTable)
     .where(eq(withdrawalsTable.userId, req.userId!))
     .orderBy(desc(withdrawalsTable.createdAt));
@@ -25,7 +25,7 @@ router.get("/", requireAuth, async (req: AuthRequest, res) => {
   })));
 });
 
-router.post("/", requireAuth, async (req: AuthRequest, res) => {
+router.post("/", requireAuthOrOtp, async (req: AuthRequest, res) => {
   const parsed = CreateWithdrawalBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ message: "Dữ liệu không hợp lệ", errors: parsed.error.issues });

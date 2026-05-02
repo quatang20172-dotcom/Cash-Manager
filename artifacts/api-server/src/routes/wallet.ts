@@ -1,11 +1,11 @@
 import { Router } from "express";
 import { db, walletsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { requireAuth, AuthRequest } from "../middlewares/auth";
+import { requireAuthOrOtp, AuthRequest } from "../middlewares/auth";
 
 const router = Router();
 
-router.get("/", requireAuth, async (req: AuthRequest, res) => {
+router.get("/", requireAuthOrOtp, async (req: AuthRequest, res) => {
   const [wallet] = await db.select().from(walletsTable)
     .where(eq(walletsTable.userId, req.userId!))
     .limit(1);
