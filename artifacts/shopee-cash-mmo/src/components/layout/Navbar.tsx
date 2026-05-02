@@ -60,7 +60,6 @@ export function Navbar() {
     { href: "/", label: "Trang chủ", icon: Home },
     { href: "/affiliate", label: "Hoàn tiền", icon: Link2 },
     { href: "/coupons", label: "Mã giảm giá", icon: Tag },
-    { href: "/gamification", label: "Nhiệm vụ", icon: Trophy },
     { href: "/blog", label: "Blog", icon: BookOpen },
     { href: "/huong-dan", label: "Hướng dẫn", icon: GraduationCap },
     { href: "/wallet", label: "Ví tiền", icon: Wallet },
