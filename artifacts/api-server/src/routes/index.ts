@@ -19,6 +19,7 @@ import blogRouter from "./blog";
 import guidesRouter from "./guides";
 import wishlistRouter from "./wishlist";
 import supportRouter from "./support";
+import sellerLinksRouter from "./seller-links";
 
 const router: IRouter = Router();
 
@@ -42,5 +43,6 @@ router.use("/blog", blogRouter);
 router.use("/guides", guidesRouter);
 router.use("/wishlist", wishlistRouter);
 router.use("/support", supportRouter);
+router.use("/seller-links", sellerLinksRouter);
 
 export default router;

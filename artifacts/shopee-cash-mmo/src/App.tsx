@@ -41,6 +41,11 @@ import WishlistPage from "@/pages/wishlist";
 import SupportPage from "@/pages/support";
 import AdminSupportPage from "@/pages/admin/support";
 import SellerTools from "@/pages/seller/tools";
+import SellerLinks from "@/pages/seller/links";
+import SellerAnalytics from "@/pages/seller/analytics";
+import SellerWithdrawals from "@/pages/seller/withdrawals";
+import SellerNotifications from "@/pages/seller/notifications";
+import ShopPage from "@/pages/shop";
 
 const queryClient = new QueryClient();
 
@@ -108,11 +113,18 @@ function AppRoutes() {
             <Route path="/wallet" component={Wallet} />
             <Route path="/profile" component={() => <ProtectedRoute component={Profile} allowedRoles={["shopper", "admin"]} />} />
 
+            {/* Public shop page */}
+            <Route path="/shop/:username" component={ShopPage} />
+
             {/* Protected seller routes */}
             <Route path="/seller" component={() => <ProtectedRoute component={SellerDashboard} allowedRoles={["seller", "admin"]} />} />
             <Route path="/seller/campaigns" component={() => <ProtectedRoute component={SellerCampaigns} allowedRoles={["seller", "admin"]} />} />
             <Route path="/seller/orders" component={() => <ProtectedRoute component={SellerOrders} allowedRoles={["seller", "admin"]} />} />
             <Route path="/seller/tools" component={() => <ProtectedRoute component={SellerTools} allowedRoles={["seller", "admin"]} />} />
+            <Route path="/seller/links" component={() => <ProtectedRoute component={SellerLinks} allowedRoles={["seller", "admin"]} />} />
+            <Route path="/seller/analytics" component={() => <ProtectedRoute component={SellerAnalytics} allowedRoles={["seller", "admin"]} />} />
+            <Route path="/seller/withdrawals" component={() => <ProtectedRoute component={SellerWithdrawals} allowedRoles={["seller", "admin"]} />} />
+            <Route path="/seller/notifications" component={() => <ProtectedRoute component={SellerNotifications} allowedRoles={["seller", "admin"]} />} />
 
             <Route component={NotFound} />
           </Switch>
