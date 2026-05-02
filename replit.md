@@ -52,6 +52,7 @@ A cashback platform connecting Vietnamese shoppers and sellers on Shopee.
 - `affiliate_links` — user-created affiliate tracking links with click counting
 - `otp_sessions` — OTP session tokens for wallet/withdrawal auth (24h TTL)
 - `platform_settings` — key/value config store (commission rates, API keys, notification settings)
+- `commission_tiers` — per-platform structured commission split: total% (from sàn) → system% / refL1% / refL2% / endUser%; DB CHECK enforces 0-100 range and sum=total invariant. Seeded for shopee(12)/lazada(10)/tiktok(9). Admin UI: `/admin/settings` table editor (`PUT /api/admin/commission-tiers`) with per-row validation and disabled save until all rows balanced.
 - `user_gamification` — XP, level, coins, streak, spin tickets per user
 - `mission_templates` — daily mission definitions (category, target, XP/coin reward)
 - `user_daily_missions` — per-user daily mission instances with progress tracking

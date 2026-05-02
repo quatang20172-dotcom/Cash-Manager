@@ -339,6 +339,96 @@ router.patch("/settings", async (req: AuthRequest, res) => {
   res.json(rows);
 });
 
+// ── Commission tiers ─────────────────────────────────────────────────────────
+const PLATFORM_LABELS: Record<string, string> = { shopee: "Shopee", lazada: "Lazada", tiktok: "TikTok Shop" };
+
+router.get("/commission-tiers", async (req: AuthRequest, res) => {
+  const { rows } = await pool.query(
+    `SELECT id, platform, total_percent::float AS "totalPercent",
+       system_percent::float AS "systemPercent",
+       ref_l1_percent::float AS "refL1Percent",
+       ref_l2_percent::float AS "refL2Percent",
+       end_user_percent::float AS "endUserPercent",
+       updated_at AS "updatedAt"
+     FROM commission_tiers ORDER BY platform`
+  );
+  res.json(rows.map(r => ({ ...r, platformLabel: PLATFORM_LABELS[r.platform] ?? r.platform })));
+});
+
+router.put("/commission-tiers", async (req: AuthRequest, res) => {
+  const updates = req.body as Array<{
+    platform: "shopee" | "lazada" | "tiktok";
+    systemPercent: number; refL1Percent: number; refL2Percent: number; endUserPercent: number;
+  }>;
+
+  if (!Array.isArray(updates) || updates.length === 0) {
+    res.status(400).json({ message: "Body phải là mảng cấu hình theo platform" });
+    return;
+  }
+
+  const { rows: existing } = await pool.query<{ platform: string; total_percent: string }>(
+    "SELECT platform, total_percent FROM commission_tiers"
+  );
+  const totalByPlatform = Object.fromEntries(existing.map(r => [r.platform, Number(r.total_percent)]));
+
+  // Validate each row: all percents non-negative, sum equals platform total (within 0.01 tolerance)
+  const seen = new Set<string>();
+  for (const u of updates) {
+    if (!(u.platform in totalByPlatform)) {
+      res.status(400).json({ message: `Platform không hợp lệ: ${u.platform}` });
+      return;
+    }
+    if (seen.has(u.platform)) {
+      res.status(400).json({ message: `Trùng cấu hình cho platform: ${u.platform}` });
+      return;
+    }
+    seen.add(u.platform);
+    const parts = [u.systemPercent, u.refL1Percent, u.refL2Percent, u.endUserPercent];
+    if (parts.some(p => typeof p !== "number" || !isFinite(p) || p < 0 || p > 100 || isNaN(p))) {
+      res.status(400).json({ message: `Giá trị không hợp lệ cho ${u.platform} (phải 0-100)` });
+      return;
+    }
+    const sum = parts.reduce((s, p) => s + p, 0);
+    const total = totalByPlatform[u.platform];
+    if (Math.abs(sum - total) > 0.01) {
+      res.status(400).json({
+        message: `Tổng các cấp của ${PLATFORM_LABELS[u.platform]} (${sum.toFixed(2)}%) phải bằng hoa hồng từ sàn (${total}%)`
+      });
+      return;
+    }
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    for (const u of updates) {
+      await client.query(
+        `UPDATE commission_tiers
+         SET system_percent=$1, ref_l1_percent=$2, ref_l2_percent=$3, end_user_percent=$4, updated_at=NOW()
+         WHERE platform=$5`,
+        [u.systemPercent, u.refL1Percent, u.refL2Percent, u.endUserPercent, u.platform]
+      );
+    }
+    await client.query("COMMIT");
+  } catch (e) {
+    await client.query("ROLLBACK");
+    throw e;
+  } finally {
+    client.release();
+  }
+
+  const { rows } = await pool.query(
+    `SELECT id, platform, total_percent::float AS "totalPercent",
+       system_percent::float AS "systemPercent",
+       ref_l1_percent::float AS "refL1Percent",
+       ref_l2_percent::float AS "refL2Percent",
+       end_user_percent::float AS "endUserPercent",
+       updated_at AS "updatedAt"
+     FROM commission_tiers ORDER BY platform`
+  );
+  res.json(rows.map(r => ({ ...r, platformLabel: PLATFORM_LABELS[r.platform] ?? r.platform })));
+});
+
 // ── Admin profile (current) ──────────────────────────────────────────────────
 router.get("/me", async (req: AuthRequest, res) => {
   const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!)).limit(1);

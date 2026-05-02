@@ -37,4 +37,7 @@ export const adminApi = {
   getSettings: () => adminFetch<any[]>("/settings"),
   updateSettings: (data: Record<string, string>) =>
     adminFetch<any[]>("/settings", { method: "PATCH", body: JSON.stringify(data) }),
+  getCommissionTiers: () => adminFetch<any[]>("/commission-tiers"),
+  updateCommissionTiers: (data: any[]) =>
+    adminFetch<any[]>("/commission-tiers", { method: "PUT", body: JSON.stringify(data) }),
 };
