@@ -86,7 +86,7 @@ export default function ShopPage() {
           </div>
           <div className="flex-1 min-w-0">
             <h1 className="text-xl font-black">{seller.name}</h1>
-            <p className="text-orange-100 text-sm mt-0.5">🏪 Shop hoàn tiền trên ShopeeCash MMO</p>
+            <p className="text-orange-100 text-sm mt-0.5">🏪 Shop chính hãng — Tổng hợp sản phẩm trên Shopee, Lazada, TikTok</p>
             <div className="flex items-center gap-4 mt-3 text-sm">
               <span className="flex items-center gap-1.5 bg-white/20 rounded-xl px-3 py-1">
                 <ShoppingBag className="w-4 h-4" />
@@ -101,7 +101,7 @@ export default function ShopPage() {
         </div>
 
         <div className="mt-4 bg-white/10 rounded-xl p-3">
-          <p className="text-xs text-orange-100 mb-1">💡 Mua sắm qua shop này để nhận hoàn tiền tự động về ví ShopeeCash MMO</p>
+          <p className="text-xs text-orange-100 mb-1">💡 Click vào sản phẩm bên dưới để được chuyển sang sàn chính thức và mua hàng an toàn</p>
         </div>
       </div>
 
@@ -145,7 +145,6 @@ export default function ShopPage() {
                 <div className="p-4">
                   <div className="flex items-center gap-1.5 mb-2">
                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${plat.bg} ${plat.color}`}>{plat.label}</span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-50 text-green-600">Hoàn {link.cashbackPercent}%</span>
                   </div>
                   <p className="font-semibold text-sm text-gray-800 line-clamp-2 mb-4 leading-snug">{link.productTitle}</p>
 
@@ -153,7 +152,7 @@ export default function ShopPage() {
                     <a href={shortUrl}
                       className="flex-1 flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold py-2.5 rounded-xl transition-colors">
                       <ExternalLink className="w-4 h-4" />
-                      Mua & nhận hoàn tiền
+                      Mua ngay trên {plat.label}
                     </a>
                     <CopyButton text={shortUrl} />
                   </div>
@@ -166,9 +165,9 @@ export default function ShopPage() {
 
       {/* Footer note */}
       <div className="mt-10 text-center">
-        <p className="text-sm text-gray-400">Powered by <span className="font-bold text-orange-500">ShopeeCash MMO</span> · Hoàn tiền tự động từ Shopee, Lazada, TikTok</p>
+        <p className="text-sm text-gray-400">Powered by <span className="font-bold text-orange-500">ShopeeCash MMO</span> · Nền tảng affiliate cho nhà bán hàng Shopee, Lazada, TikTok</p>
         <Link href="/register" className="inline-block mt-2 text-xs text-orange-500 hover:underline font-semibold">
-          Đăng ký miễn phí để tạo shop hoàn tiền của bạn →
+          Đăng ký miễn phí để tạo shop affiliate của bạn →
         </Link>
       </div>
     </div>

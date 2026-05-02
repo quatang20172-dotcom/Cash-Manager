@@ -88,6 +88,11 @@ A cashback platform connecting Vietnamese shoppers and sellers on Shopee.
 - `/seller` — seller dashboard with charts
 - `/seller/campaigns` — campaign management
 - `/seller/orders` — orders from campaigns
+- `/seller/links` — seller affiliate links: create link to own product → earn commission per sale (paste URL → auto-detect platform → no manual % input)
+- `/seller/analytics` — link performance: clicks, orders, GMV, hoa hồng nhận được, top links, platform breakdown
+- `/seller/withdrawals` — seller withdrawal requests (atomic balance check + transaction record)
+- `/seller/notifications` — seller notification inbox
+- `/shop/:referralCode` — public shop page showcasing seller's affiliate products
 - `/admin` — admin dashboard (KPI stats, revenue chart, recent activity)
 - `/admin/users` — user management with search, role filter, role edit modal
 - `/admin/withdrawals` — withdrawal approval/rejection with balance refund on reject
@@ -112,6 +117,15 @@ A cashback platform connecting Vietnamese shoppers and sellers on Shopee.
 - `GET /api/affiliate/go/:code` — tracks click, redirects to original URL
 - Cashback rates: Shopee 12%, Lazada 10%, TikTok Shop 9%
 - Shopee URL formats supported: `product-i.{shopId}.{itemId}`, `/shop/{shopId}/product/{itemId}`
+
+### Seller Affiliate Links (mirrors shopper affiliate model)
+- Tables: `seller_shop_links` (shortCode, cashback_percent, click/order/revenue, status enum), `seller_notifications`
+- Routes: `/api/seller-links` CRUD, `/preview?url=` (auto-detect platform), `/r/:code` public redirect with click tracking, `/shop/:referralCode` public shop, `/analytics`, `/withdrawals`, `/notifications`
+- Commission rate is FIXED per platform (Shopee 12 / Lazada 10 / TikTok 9) — sellers cannot set custom %. They earn commission for every sale that goes through their own affiliate link, optimizing marketing cost vs. paid ads.
+- `formatLink` returns `commissionPercent` + `commissionEarned` (= revenue × pct / 100, rounded VND)
+- Analytics summary includes `totalCommission`
+- URL allowlist via `PLATFORM_DOMAINS` blocks open-redirect attacks; product URL must match selected platform
+- Atomic withdrawal: balance check + transaction record in single tx (mirrors `/api/withdrawals`)
 
 ### Nav Structure (simplified A+C direction)
 - Shopper main nav: 3 tabs only — Khám phá · Tạo link · Ví

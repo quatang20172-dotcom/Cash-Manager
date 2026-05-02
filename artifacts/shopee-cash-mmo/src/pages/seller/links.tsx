@@ -10,7 +10,7 @@ import { Loader } from "@/components/ui/loader";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, MoreVertical, Copy, ExternalLink, Play, Pause, Trash2, Link2, MousePointerClick, ShoppingBag, QrCode, TrendingUp } from "lucide-react";
+import { Plus, MoreVertical, Copy, ExternalLink, Play, Pause, Trash2, Link2, MousePointerClick, ShoppingBag, QrCode, TrendingUp, Sparkles, Wallet } from "lucide-react";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 function getToken() { return localStorage.getItem("token"); }
@@ -27,11 +27,13 @@ type ShopLink = {
   productImageUrl: string | null;
   productUrl: string;
   platform: string;
+  commissionPercent: number;
   cashbackPercent: number;
   shortCode: string;
   clickCount: number;
   orderCount: number;
   revenue: number;
+  commissionEarned: number;
   status: string;
   createdAt: string;
 };
@@ -61,9 +63,30 @@ function CreateLinkDialog({ onCreated }: { onCreated: () => void }) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [form, setForm] = useState({ productTitle: "", productUrl: "", productImageUrl: "", platform: "shopee", cashbackPercent: "12" });
+  const [previewing, setPreviewing] = useState(false);
+  const [form, setForm] = useState({ productTitle: "", productUrl: "", productImageUrl: "", platform: "shopee" });
+  const [autoDetected, setAutoDetected] = useState(false);
 
-  const setPlatform = (p: string) => setForm(f => ({ ...f, platform: p, cashbackPercent: String(PLATFORMS[p]?.defaultRate ?? 12) }));
+  const onUrlBlur = async () => {
+    const url = form.productUrl.trim();
+    if (!url || !/^https?:\/\//.test(url)) return;
+    setPreviewing(true);
+    try {
+      const t = getToken();
+      const res = await fetch(`${BASE}/api/seller-links/preview?url=${encodeURIComponent(url)}`, {
+        headers: t ? { Authorization: `Bearer ${t}` } : {},
+      });
+      if (res.ok) {
+        const d = await res.json();
+        setForm(f => ({ ...f, platform: d.platform }));
+        setAutoDetected(true);
+      } else {
+        setAutoDetected(false);
+      }
+    } finally {
+      setPreviewing(false);
+    }
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,13 +100,13 @@ function CreateLinkDialog({ onCreated }: { onCreated: () => void }) {
           productUrl: form.productUrl,
           productImageUrl: form.productImageUrl || undefined,
           platform: form.platform,
-          cashbackPercent: Number(form.cashbackPercent),
         }),
       });
       if (!res.ok) throw new Error((await res.json()).message);
-      toast({ title: "Tạo link thành công!" });
+      toast({ title: "Tạo link thành công!", description: `Bạn sẽ nhận hoa hồng ${PLATFORMS[form.platform].defaultRate}% mỗi đơn hàng qua link này.` });
       setOpen(false);
-      setForm({ productTitle: "", productUrl: "", productImageUrl: "", platform: "shopee", cashbackPercent: "12" });
+      setForm({ productTitle: "", productUrl: "", productImageUrl: "", platform: "shopee" });
+      setAutoDetected(false);
       onCreated();
     } catch (e: any) {
       toast({ title: "Lỗi", description: e.message, variant: "destructive" });
@@ -91,6 +114,8 @@ function CreateLinkDialog({ onCreated }: { onCreated: () => void }) {
       setLoading(false);
     }
   };
+
+  const platInfo = PLATFORMS[form.platform];
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -101,43 +126,60 @@ function CreateLinkDialog({ onCreated }: { onCreated: () => void }) {
       </DialogTrigger>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Tạo link hoàn tiền cho shop</DialogTitle>
-          <DialogDescription>Link sẽ track người mua và tính hoàn tiền tự động</DialogDescription>
+          <DialogTitle>Tạo link affiliate cho sản phẩm shop</DialogTitle>
+          <DialogDescription>Dán URL sản phẩm — hệ thống tự nhận diện sàn và tính hoa hồng cho bạn</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
           <div className="space-y-2">
-            <Label>Sàn thương mại</Label>
-            <Select value={form.platform} onValueChange={setPlatform}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {Object.entries(PLATFORMS).map(([k, v]) => (
-                  <SelectItem key={k} value={k}>{v.label} (mặc định {v.defaultRate}%)</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Label>URL sản phẩm * <span className="text-xs font-normal text-gray-400">(Shopee / Lazada / TikTok Shop)</span></Label>
+            <div className="relative">
+              <Input
+                value={form.productUrl}
+                onChange={e => { setForm(f => ({ ...f, productUrl: e.target.value })); setAutoDetected(false); }}
+                onBlur={onUrlBlur}
+                placeholder="https://shopee.vn/..."
+                required
+              />
+              {previewing && <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-orange-500">Đang kiểm tra...</span>}
+            </div>
           </div>
+
+          {autoDetected && platInfo && (
+            <div className={`flex items-center gap-3 p-3 rounded-xl ${platInfo.bg} border border-orange-100`}>
+              <Sparkles className={`w-5 h-5 ${platInfo.color} shrink-0`} />
+              <div className="flex-1 min-w-0">
+                <p className={`text-sm font-bold ${platInfo.color}`}>{platInfo.label} — Hoa hồng {platInfo.defaultRate}%</p>
+                <p className="text-[11px] text-gray-500">Bạn nhận {platInfo.defaultRate}% giá trị đơn hàng cho mỗi lượt mua qua link này</p>
+              </div>
+            </div>
+          )}
+
           <div className="space-y-2">
             <Label>Tên sản phẩm *</Label>
             <Input value={form.productTitle} onChange={e => setForm(f => ({ ...f, productTitle: e.target.value }))} placeholder="Ví dụ: Áo thun nam basic" required />
           </div>
           <div className="space-y-2">
-            <Label>URL sản phẩm *</Label>
-            <Input value={form.productUrl} onChange={e => setForm(f => ({ ...f, productUrl: e.target.value }))} placeholder="https://shopee.vn/..." required />
-          </div>
-          <div className="space-y-2">
             <Label>URL ảnh sản phẩm (tuỳ chọn)</Label>
             <Input value={form.productImageUrl} onChange={e => setForm(f => ({ ...f, productImageUrl: e.target.value }))} placeholder="https://..." />
           </div>
-          <div className="space-y-2">
-            <Label>% Hoàn tiền cho người mua</Label>
-            <div className="flex items-center gap-3">
-              <Input type="number" min={1} max={30} value={form.cashbackPercent} onChange={e => setForm(f => ({ ...f, cashbackPercent: e.target.value }))} className="w-28" />
-              <span className="text-sm text-gray-500">% trên giá trị đơn hàng</span>
+
+          {!autoDetected && (
+            <div className="space-y-2">
+              <Label>Sàn (chọn thủ công nếu chưa tự nhận diện)</Label>
+              <Select value={form.platform} onValueChange={p => setForm(f => ({ ...f, platform: p }))}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {Object.entries(PLATFORMS).map(([k, v]) => (
+                    <SelectItem key={k} value={k}>{v.label} — Hoa hồng {v.defaultRate}%</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
-          </div>
+          )}
+
           <DialogFooter>
             <Button type="submit" disabled={loading} className="w-full bg-orange-500 hover:bg-orange-600">
-              {loading ? "Đang tạo..." : "Tạo link"}
+              {loading ? "Đang tạo..." : "Tạo link & nhận hoa hồng"}
             </Button>
           </DialogFooter>
         </form>
@@ -203,18 +245,19 @@ function LinkCard({ link, shortUrl, onUpdate, onDelete }: { link: ShopLink; shor
             </div>
             <div className="flex items-center gap-2 mt-1.5">
               <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${plat.bg} ${plat.color}`}>{plat.label}</span>
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-green-50 text-green-600">Hoàn {link.cashbackPercent}%</span>
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-green-50 text-green-600">Hoa hồng {link.commissionPercent}%</span>
               {link.status === "paused" && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-gray-100 text-gray-500">Đã tạm dừng</span>}
             </div>
           </div>
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-3 divide-x border-b border-gray-50">
+        <div className="grid grid-cols-4 divide-x border-b border-gray-50">
           {[
             { icon: MousePointerClick, label: "Clicks", value: link.clickCount.toLocaleString("vi-VN") },
-            { icon: ShoppingBag, label: "Đơn hàng", value: link.orderCount.toLocaleString("vi-VN") },
+            { icon: ShoppingBag, label: "Đơn", value: link.orderCount.toLocaleString("vi-VN") },
             { icon: TrendingUp, label: "Tỉ lệ", value: `${convRate}%` },
+            { icon: Wallet, label: "Hoa hồng", value: `${(link.commissionEarned / 1000).toFixed(0)}k` },
           ].map(({ icon: Icon, label, value }) => (
             <div key={label} className="flex flex-col items-center py-3">
               <Icon className="w-3.5 h-3.5 text-gray-400 mb-0.5" />
@@ -260,6 +303,7 @@ export default function SellerLinks() {
   const filtered = filter === "all" ? links : links.filter(l => l.status === filter);
   const totalClicks = links.reduce((s, l) => s + l.clickCount, 0);
   const totalOrders = links.reduce((s, l) => s + l.orderCount, 0);
+  const totalCommission = links.reduce((s, l) => s + (l.commissionEarned || 0), 0);
 
   const getShortUrl = (code: string) => `${window.location.origin}${BASE}/api/seller-links/r/${code}`;
 
@@ -268,19 +312,38 @@ export default function SellerLinks() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-gray-900">Link Hoàn Tiền Shop</h1>
-          <p className="text-sm text-gray-500 mt-1">Tạo link tracking cho sản phẩm của shop bạn — người mua click là tự hoàn tiền</p>
+          <h1 className="text-2xl font-black text-gray-900">Link Affiliate Shop</h1>
+          <p className="text-sm text-gray-500 mt-1">Tạo link cho chính sản phẩm shop bạn — vừa bán vừa nhận hoa hồng theo từng đơn, tối ưu chi phí marketing</p>
         </div>
         <CreateLinkDialog onCreated={load} />
       </div>
 
+      {/* Value prop banner */}
+      {links.length === 0 && (
+        <div className="bg-gradient-to-r from-orange-50 to-amber-50 border border-orange-100 rounded-2xl p-5">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-orange-500 flex items-center justify-center shrink-0">
+              <Sparkles className="w-5 h-5 text-white" />
+            </div>
+            <div>
+              <p className="font-bold text-gray-900 mb-1">Cách hoạt động</p>
+              <p className="text-sm text-gray-600 leading-relaxed">
+                Dán URL sản phẩm shop bạn → tạo link affiliate riêng → chia sẻ trên fanpage, group, TikTok... Mỗi lượt mua qua link, bạn tự nhận
+                <span className="font-bold text-orange-600"> hoa hồng 9-12%</span> từ sàn — không cần chạy ads tốn tiền.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Stats bar */}
       {links.length > 0 && (
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
             { label: "Tổng link", value: links.length, color: "text-orange-600" },
             { label: "Tổng clicks", value: totalClicks.toLocaleString("vi-VN"), color: "text-blue-600" },
             { label: "Tổng đơn", value: totalOrders.toLocaleString("vi-VN"), color: "text-green-600" },
+            { label: "Hoa hồng đã nhận", value: `${totalCommission.toLocaleString("vi-VN")}đ`, color: "text-emerald-600" },
           ].map(s => (
             <div key={s.label} className="bg-white rounded-xl border border-gray-100 p-4 text-center shadow-sm">
               <p className={`text-2xl font-black ${s.color}`}>{s.value}</p>
@@ -311,7 +374,7 @@ export default function SellerLinks() {
             <Link2 className="w-8 h-8 text-orange-400" />
           </div>
           <h3 className="text-lg font-bold text-gray-700 mb-2">Chưa có link nào</h3>
-          <p className="text-sm text-gray-400 mb-6 max-w-sm mx-auto">Tạo link hoàn tiền đầu tiên cho sản phẩm của shop bạn. Khách mua qua link sẽ nhận hoàn tiền tự động.</p>
+          <p className="text-sm text-gray-400 mb-6 max-w-sm mx-auto">Dán URL sản phẩm shop bạn để tạo link affiliate đầu tiên. Mỗi đơn qua link, bạn nhận ngay hoa hồng.</p>
           <CreateLinkDialog onCreated={load} />
         </div>
       ) : (
@@ -328,7 +391,7 @@ export default function SellerLinks() {
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="font-bold text-base mb-1">🏪 Trang shop công khai của bạn</p>
-              <p className="text-sm text-orange-100 mb-3">Chia sẻ trang này để khách hàng xem tất cả sản phẩm và nhận hoàn tiền từ shop bạn</p>
+              <p className="text-sm text-orange-100 mb-3">Chia sẻ trang này để khách xem tất cả sản phẩm — mỗi đơn qua link, bạn nhận hoa hồng từ sàn</p>
               <p className="text-sm font-mono bg-white/20 rounded-lg px-3 py-1.5 inline-block">
                 {window.location.origin}{BASE}/shop/{user.referralCode}
               </p>

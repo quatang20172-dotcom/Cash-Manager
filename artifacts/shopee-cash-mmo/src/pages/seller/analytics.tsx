@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Loader } from "@/components/ui/loader";
 import { Badge } from "@/components/ui/badge";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell, Legend } from "recharts";
-import { MousePointerClick, ShoppingBag, TrendingUp, Link2, Activity } from "lucide-react";
+import { MousePointerClick, ShoppingBag, TrendingUp, Link2, Activity, Wallet } from "lucide-react";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 function getToken() { return localStorage.getItem("token"); }
@@ -12,7 +12,7 @@ const PLATFORM_COLORS: Record<string, string> = { shopee: "#EE4D2D", lazada: "#0
 const PLATFORM_LABELS: Record<string, string> = { shopee: "Shopee", lazada: "Lazada", tiktok: "TikTok Shop" };
 
 type Analytics = {
-  summary: { totalLinks: number; activeLinks: number; totalClicks: number; totalOrders: number; totalRevenue: number; conversionRate: number };
+  summary: { totalLinks: number; activeLinks: number; totalClicks: number; totalOrders: number; totalRevenue: number; totalCommission: number; conversionRate: number };
   topLinks: any[];
   trend: { date: string; clicks: number; orders: number }[];
   platformBreakdown: { platform: string; count: number; clicks: number }[];
@@ -40,17 +40,18 @@ export default function SellerAnalytics() {
     <div className="max-w-6xl mx-auto space-y-6 pb-12">
       <div>
         <h1 className="text-2xl font-black text-gray-900">Phân tích hiệu suất</h1>
-        <p className="text-sm text-gray-500 mt-1">Theo dõi hiệu quả các link hoàn tiền của shop bạn</p>
+        <p className="text-sm text-gray-500 mt-1">Theo dõi hiệu quả & hoa hồng kiếm được từ link affiliate của shop</p>
       </div>
 
       {/* Summary cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
         {[
           { label: "Link đang hoạt động", value: `${summary.activeLinks}/${summary.totalLinks}`, icon: Link2, color: "text-orange-600", bg: "bg-orange-50" },
           { label: "Tổng lượt click", value: summary.totalClicks.toLocaleString("vi-VN"), icon: MousePointerClick, color: "text-blue-600", bg: "bg-blue-50" },
           { label: "Tổng đơn hàng", value: summary.totalOrders.toLocaleString("vi-VN"), icon: ShoppingBag, color: "text-green-600", bg: "bg-green-50" },
           { label: "Tỉ lệ chuyển đổi", value: `${summary.conversionRate.toFixed(1)}%`, icon: Activity, color: "text-purple-600", bg: "bg-purple-50" },
-          { label: "Doanh thu tổng", value: `${summary.totalRevenue.toLocaleString("vi-VN")}đ`, icon: TrendingUp, color: "text-emerald-600", bg: "bg-emerald-50" },
+          { label: "GMV qua link", value: `${summary.totalRevenue.toLocaleString("vi-VN")}đ`, icon: TrendingUp, color: "text-cyan-600", bg: "bg-cyan-50" },
+          { label: "Hoa hồng nhận được", value: `${(summary.totalCommission || 0).toLocaleString("vi-VN")}đ`, icon: Wallet, color: "text-emerald-600", bg: "bg-emerald-50" },
         ].map(({ label, value, icon: Icon, color, bg }) => (
           <Card key={label} className="border-gray-100 shadow-sm">
             <CardContent className="p-4">
@@ -134,7 +135,7 @@ export default function SellerAnalytics() {
                     </span>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-semibold text-gray-800 truncate">{link.productTitle}</p>
-                      <p className="text-[11px] text-gray-400">{PLATFORM_LABELS[link.platform]} · Hoàn {link.cashbackPercent}%</p>
+                      <p className="text-[11px] text-gray-400">{PLATFORM_LABELS[link.platform]} · Hoa hồng {link.commissionPercent ?? link.cashbackPercent}%</p>
                     </div>
                     <div className="text-right shrink-0">
                       <p className="text-sm font-black text-blue-600">{link.clickCount.toLocaleString()} clicks</p>

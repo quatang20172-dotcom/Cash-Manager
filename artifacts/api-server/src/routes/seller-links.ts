@@ -36,15 +36,23 @@ const CreateLinkBody = z.object({
   productUrl: z.string().url(),
   productImageUrl: z.string().url().optional(),
   platform: z.enum(["shopee", "lazada", "tiktok"]),
-  cashbackPercent: z.number().min(1).max(30),
 });
 
 const UpdateLinkBody = z.object({
-  cashbackPercent: z.number().min(1).max(30).optional(),
   status: z.enum(["active", "paused", "deleted"]).optional(),
   productTitle: z.string().min(3).optional(),
   productImageUrl: z.string().url().optional().nullable(),
 });
+
+function detectPlatformFromUrl(url: string): "shopee" | "lazada" | "tiktok" | null {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    for (const [p, domains] of Object.entries(PLATFORM_DOMAINS)) {
+      if (domains.some(d => host === d || host.endsWith("." + d))) return p as any;
+    }
+    return null;
+  } catch { return null; }
+}
 
 // List seller's own links
 router.get("/", requireAuth, requireSeller, async (req: AuthRequest, res: Response) => {
@@ -67,12 +75,15 @@ router.post("/", requireAuth, requireSeller, async (req: AuthRequest, res: Respo
     return;
   }
 
-  const { productTitle, productUrl, productImageUrl, platform, cashbackPercent } = parsed.data;
+  const { productTitle, productUrl, productImageUrl, platform } = parsed.data;
 
   if (!isAllowedProductUrl(productUrl, platform)) {
     res.status(400).json({ message: `URL sản phẩm phải thuộc sàn ${platform} (vd: ${PLATFORM_DOMAINS[platform].join(", ")})` });
     return;
   }
+
+  // Commission rate is fixed per platform — seller earns this on every sale via their link
+  const cashbackPercent = PLATFORM_DEFAULTS[platform];
 
   let shortCode = makeShortCode();
   let attempts = 0;
@@ -120,7 +131,6 @@ router.put("/:id", requireAuth, requireSeller, async (req: AuthRequest, res: Res
   if (!existing) { res.status(404).json({ message: "Không tìm thấy link" }); return; }
 
   const updates: Partial<typeof sellerShopLinksTable.$inferInsert> = {};
-  if (parsed.data.cashbackPercent !== undefined) updates.cashbackPercent = String(parsed.data.cashbackPercent);
   if (parsed.data.status !== undefined) updates.status = parsed.data.status as any;
   if (parsed.data.productTitle !== undefined) updates.productTitle = parsed.data.productTitle;
   if (parsed.data.productImageUrl !== undefined) updates.productImageUrl = parsed.data.productImageUrl;
@@ -146,6 +156,26 @@ router.delete("/:id", requireAuth, requireSeller, async (req: AuthRequest, res: 
     .where(eq(sellerShopLinksTable.id, id));
 
   res.json({ message: "Đã xóa link" });
+});
+
+// Preview product info from URL — auto-detects platform & returns commission rate
+router.get("/preview", requireAuth, requireSeller, async (req: AuthRequest, res: Response) => {
+  const url = String(req.query.url || "");
+  if (!url) { res.status(400).json({ message: "Thiếu URL" }); return; }
+
+  const platform = detectPlatformFromUrl(url);
+  if (!platform) {
+    res.status(400).json({ message: "URL không thuộc sàn nào được hỗ trợ (Shopee, Lazada, TikTok Shop)" });
+    return;
+  }
+
+  res.json({
+    platform,
+    productUrl: url,
+    commissionPercent: PLATFORM_DEFAULTS[platform],
+    suggestedTitle: null,
+    suggestedImage: null,
+  });
 });
 
 // Public: track click & redirect
@@ -246,6 +276,7 @@ router.get("/analytics", requireAuth, requireSeller, async (req: AuthRequest, re
   const totalClicks = links.reduce((s, l) => s + l.clickCount, 0);
   const totalOrders = links.reduce((s, l) => s + l.orderCount, 0);
   const totalRevenue = links.reduce((s, l) => s + Number(l.revenue), 0);
+  const totalCommission = links.reduce((s, l) => s + Math.round(Number(l.revenue) * Number(l.cashbackPercent) / 100), 0);
   const conversionRate = totalClicks > 0 ? (totalOrders / totalClicks) * 100 : 0;
 
   // Top performing links
@@ -277,7 +308,7 @@ router.get("/analytics", requireAuth, requireSeller, async (req: AuthRequest, re
   }));
 
   res.json({
-    summary: { totalLinks, activeLinks, totalClicks, totalOrders, totalRevenue, conversionRate },
+    summary: { totalLinks, activeLinks, totalClicks, totalOrders, totalRevenue, totalCommission, conversionRate },
     topLinks,
     trend,
     platformBreakdown,
@@ -366,6 +397,8 @@ router.post("/withdrawals", requireAuth, requireSeller, async (req: AuthRequest,
 });
 
 function formatLink(l: typeof sellerShopLinksTable.$inferSelect) {
+  const commissionPercent = Number(l.cashbackPercent);
+  const revenue = Number(l.revenue);
   return {
     id: l.id,
     sellerId: l.sellerId,
@@ -373,11 +406,13 @@ function formatLink(l: typeof sellerShopLinksTable.$inferSelect) {
     productImageUrl: l.productImageUrl,
     productUrl: l.productUrl,
     platform: l.platform,
-    cashbackPercent: Number(l.cashbackPercent),
+    commissionPercent,
+    cashbackPercent: commissionPercent, // backward compat alias
     shortCode: l.shortCode,
     clickCount: l.clickCount,
     orderCount: l.orderCount,
-    revenue: Number(l.revenue),
+    revenue,
+    commissionEarned: Math.round(revenue * commissionPercent / 100),
     status: l.status,
     createdAt: l.createdAt,
   };
