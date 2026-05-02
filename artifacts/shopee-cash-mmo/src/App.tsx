@@ -40,6 +40,8 @@ import FaqPage from "@/pages/faq";
 import WishlistPage from "@/pages/wishlist";
 import SupportPage from "@/pages/support";
 import AdminSupportPage from "@/pages/admin/support";
+import AdminDeals from "@/pages/admin/deals";
+import CashbackPage from "@/pages/cashback";
 import SellerTools from "@/pages/seller/tools";
 
 const queryClient = new QueryClient();
@@ -84,6 +86,7 @@ function AppRoutes() {
       <Route path="/admin/guides" component={AdminGuides} />
       <Route path="/admin/faqs" component={AdminFaqs} />
       <Route path="/admin/support" component={AdminSupportPage} />
+      <Route path="/admin/deals" component={AdminDeals} />
 
       {/* All other pages — inside AppLayout */}
       <Route>
@@ -93,6 +96,7 @@ function AppRoutes() {
             <Route path="/" component={Home} />
             <Route path="/deals/:id" component={DealDetail} />
             <Route path="/affiliate" component={Affiliate} />
+            <Route path="/hoan-tien" component={CashbackPage} />
             <Route path="/coupons" component={Coupons} />
             <Route path="/gamification" component={GamificationPage} />
             <Route path="/blog/:slug" component={BlogPost} />

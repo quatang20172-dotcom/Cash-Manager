@@ -3,7 +3,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
 import {
-  HeadphonesIcon, Send, ChevronDown, ChevronUp, Clock, CheckCircle2,
+  Headphones, Send, ChevronDown, ChevronUp, Clock, CheckCircle2,
   AlertCircle, XCircle, MessageSquare, FileText, Loader2, ExternalLink,
   CreditCard, ShoppingBag, Link2, User, Info, HelpCircle
 } from "lucide-react";
@@ -136,7 +136,7 @@ export default function SupportPage() {
       {/* Hero */}
       <div className="text-center py-8">
         <div className="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
-          <HeadphonesIcon className="w-8 h-8 text-orange-500" />
+          <Headphones className="w-8 h-8 text-orange-500" />
         </div>
         <h1 className="text-2xl font-black text-gray-900 mb-2">Trung tâm Hỗ trợ</h1>
         <p className="text-gray-500 text-sm max-w-md mx-auto">
