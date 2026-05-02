@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Wallet, LogOut, LayoutDashboard, Megaphone, User, Link2, ShoppingCart, Tag, Home, ShoppingBag, Trophy, BookOpen, Wrench, GraduationCap, Heart } from "lucide-react";
+import { Wallet, LogOut, LayoutDashboard, Megaphone, User, Link2, ShoppingCart, Tag, Home, ShoppingBag, Trophy, BookOpen, Wrench, GraduationCap, Heart, Headphones } from "lucide-react";
 import { useEffect, useState } from "react";
 
 function ShopeeIcon({ size = 16 }: { size?: number }) {
@@ -72,6 +72,7 @@ export function Navbar() {
     { href: "/coupons", label: "Mã giảm giá", icon: Tag },
     { href: "/blog", label: "Blog", icon: BookOpen },
     { href: "/huong-dan", label: "Hướng dẫn", icon: GraduationCap },
+    { href: "/ho-tro", label: "Hỗ trợ", icon: Headphones },
   ];
 
   const sellerLinks = [

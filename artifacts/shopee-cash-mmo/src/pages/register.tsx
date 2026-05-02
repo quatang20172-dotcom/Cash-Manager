@@ -141,7 +141,23 @@ export default function Register() {
   };
 
   return (
-    <div className="min-h-[100dvh] flex items-center justify-center bg-gradient-to-br from-orange-50 to-amber-50 p-4 py-12">
+    <div className="min-h-[100dvh] flex flex-col bg-gradient-to-br from-orange-50 to-amber-50">
+      <header className="bg-white border-b border-gray-100 px-4 py-3 flex items-center justify-between">
+        <Link href="/" className="flex items-center gap-2 font-black text-lg text-orange-500">
+          <div className="w-8 h-8 rounded-lg bg-orange-500 flex items-center justify-center">
+            <span className="text-white font-black text-sm">S</span>
+          </div>
+          ShopeeCash<span className="text-gray-800">MMO</span>
+        </Link>
+        <nav className="hidden sm:flex items-center gap-5 text-sm text-gray-500">
+          <Link href="/" className="hover:text-orange-500 transition-colors">Trang chủ</Link>
+          <Link href="/affiliate" className="hover:text-orange-500 transition-colors">Hoàn tiền</Link>
+          <Link href="/huong-dan" className="hover:text-orange-500 transition-colors">Hướng dẫn</Link>
+          <Link href="/ho-tro" className="hover:text-orange-500 transition-colors">Hỗ trợ</Link>
+        </nav>
+        <Link href="/login" className="text-sm font-semibold text-orange-500 hover:underline">Đăng nhập →</Link>
+      </header>
+      <div className="flex-1 flex items-center justify-center p-4 py-8">
       <Card className="w-full max-w-md shadow-xl border-orange-100">
         <CardHeader className="space-y-1 text-center pb-4">
           <div className="w-14 h-14 rounded-2xl bg-orange-500 flex items-center justify-center mx-auto mb-4 shadow-md">
@@ -265,6 +281,7 @@ export default function Register() {
           </p>
         </CardFooter>
       </Card>
+      </div>
     </div>
   );
 }

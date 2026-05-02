@@ -44,7 +44,23 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-[100dvh] flex items-center justify-center bg-muted/30 p-4">
+    <div className="min-h-[100dvh] flex flex-col bg-muted/30">
+      <header className="bg-white border-b border-gray-100 px-4 py-3 flex items-center justify-between">
+        <Link href="/" className="flex items-center gap-2 font-black text-lg text-orange-500">
+          <div className="w-8 h-8 rounded-lg bg-orange-500 flex items-center justify-center">
+            <span className="text-white font-black text-sm">S</span>
+          </div>
+          ShopeeCash<span className="text-gray-800">MMO</span>
+        </Link>
+        <nav className="hidden sm:flex items-center gap-5 text-sm text-gray-500">
+          <Link href="/" className="hover:text-orange-500 transition-colors">Trang chủ</Link>
+          <Link href="/affiliate" className="hover:text-orange-500 transition-colors">Hoàn tiền</Link>
+          <Link href="/huong-dan" className="hover:text-orange-500 transition-colors">Hướng dẫn</Link>
+          <Link href="/ho-tro" className="hover:text-orange-500 transition-colors">Hỗ trợ</Link>
+        </nav>
+        <Link href="/register" className="text-sm font-semibold text-orange-500 hover:underline">Đăng ký ngay →</Link>
+      </header>
+      <div className="flex-1 flex items-center justify-center p-4">
       <Card className="w-full max-w-md shadow-xl border-primary/10">
         <CardHeader className="space-y-1 text-center pb-8">
           <div className="w-12 h-12 rounded-xl bg-primary flex items-center justify-center mx-auto mb-4">
@@ -107,6 +123,7 @@ export default function Login() {
           </div>
         </CardFooter>
       </Card>
+      </div>
     </div>
   );
 }
