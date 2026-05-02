@@ -22,8 +22,7 @@ import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
 
-// Protected route — redirects to login if not authenticated
-function ProtectedRoute({ component: Component, allowedRoles }: { component: any, allowedRoles?: string[] }) {
+function ProtectedRoute({ component: Component, allowedRoles }: { component: any; allowedRoles?: string[] }) {
   const { isAuthenticated, isLoading, user } = useAuth();
 
   if (isLoading) {
@@ -36,29 +35,30 @@ function ProtectedRoute({ component: Component, allowedRoles }: { component: any
   }
 
   if (allowedRoles && user && !allowedRoles.includes(user.role)) {
-    if (user.role === "shopper") window.location.href = "/";
-    else if (user.role === "seller") window.location.href = "/seller";
+    window.location.href = user.role === "seller" ? "/seller" : "/";
     return null;
   }
 
   return <Component />;
 }
 
-function Router() {
+function AppRoutes() {
   return (
     <Switch>
+      {/* Auth pages — no layout */}
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
 
-      <Route path="/">
+      {/* All other pages — inside AppLayout */}
+      <Route>
         <AppLayout>
           <Switch>
-            {/* Public routes — no auth required */}
+            {/* Public routes */}
             <Route path="/" component={Home} />
             <Route path="/deals/:id" component={DealDetail} />
+            <Route path="/affiliate" component={Affiliate} />
 
             {/* Protected shopper routes */}
-            <Route path="/affiliate" component={() => <ProtectedRoute component={Affiliate} allowedRoles={["shopper", "admin"]} />} />
             <Route path="/orders" component={() => <ProtectedRoute component={Orders} allowedRoles={["shopper", "admin"]} />} />
             <Route path="/wallet" component={() => <ProtectedRoute component={Wallet} allowedRoles={["shopper", "admin"]} />} />
             <Route path="/profile" component={() => <ProtectedRoute component={Profile} allowedRoles={["shopper", "admin"]} />} />
@@ -81,7 +81,7 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <Router />
+          <AppRoutes />
         </WouterRouter>
         <Toaster />
       </TooltipProvider>

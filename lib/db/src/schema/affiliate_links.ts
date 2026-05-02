@@ -5,7 +5,8 @@ import { usersTable } from "./users";
 
 export const affiliateLinksTable = pgTable("affiliate_links", {
   id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => usersTable.id),
+  userId: integer("user_id").references(() => usersTable.id),
+  phone: text("phone"),
   trackingCode: text("tracking_code").notNull().unique(),
   originalUrl: text("original_url").notNull(),
   shopId: text("shop_id"),
