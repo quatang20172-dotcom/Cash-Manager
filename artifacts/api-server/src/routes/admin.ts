@@ -2,6 +2,7 @@ import { Router } from "express";
 import { db, usersTable, walletsTable, withdrawalsTable, transactionsTable, ordersTable, affiliateLinksTable, pool } from "@workspace/db";
 import { eq, sql, desc, ilike, and, or, count, sum } from "drizzle-orm";
 import { requireAuth, AuthRequest } from "../middlewares/auth";
+import { require2faRecent } from "./admin-security";
 import { Response } from "express";
 
 const router = Router();
@@ -168,41 +169,101 @@ router.patch("/users/:id", async (req: AuthRequest, res) => {
   res.json(rows[0]);
 });
 
+// User role changes are sensitive — gate behind 2FA
+router.patch("/users/:id/role", require2faRecent, async (req: AuthRequest, res) => {
+  const { id } = req.params;
+  const { role } = req.body as { role?: string };
+  if (!role || !["shopper", "seller", "admin"].includes(role)) {
+    res.status(400).json({ message: "Vai trò không hợp lệ" });
+    return;
+  }
+  const { rows } = await pool.query(
+    `UPDATE users SET role=$1 WHERE id=$2 RETURNING id, name, email, role`,
+    [role, Number(id)]
+  );
+  if (!rows.length) { res.status(404).json({ message: "Không tìm thấy user" }); return; }
+  res.json(rows[0]);
+});
+
 // ── Withdrawals ──────────────────────────────────────────────────────────────
 router.get("/withdrawals", async (req: AuthRequest, res) => {
-  const { status = "", page = "1", limit = "20" } = req.query as Record<string, string>;
-  const offset = (Number(page) - 1) * Number(limit);
+  const {
+    status = "",
+    page = "1",
+    limit = "20",
+    search = "",            // matches user name / email / phone
+    userId = "",            // exact user id
+    accountType = "",       // momo|zalopay|bank_transfer|shopee_pay
+    minAmount = "",
+    maxAmount = "",
+    dateFrom = "",          // ISO yyyy-mm-dd
+    dateTo = "",
+  } = req.query as Record<string, string>;
+
+  const lim = Math.min(100, Math.max(1, Number(limit) || 20));
+  const pg = Math.max(1, Number(page) || 1);
+  const offset = (pg - 1) * lim;
 
   let where = "WHERE 1=1";
   const params: any[] = [];
-  if (status) {
-    params.push(status);
-    where += ` AND w.status = $${params.length}`;
+
+  if (status) { params.push(status); where += ` AND w.status = $${params.length}`; }
+  if (userId && /^\d+$/.test(userId)) { params.push(Number(userId)); where += ` AND w.user_id = $${params.length}`; }
+  if (accountType) { params.push(accountType); where += ` AND w.account_type = $${params.length}`; }
+  if (search) {
+    params.push(`%${search}%`);
+    where += ` AND (u.name ILIKE $${params.length} OR u.email ILIKE $${params.length} OR u.phone ILIKE $${params.length} OR w.account_number ILIKE $${params.length})`;
   }
-  params.push(Number(limit)); params.push(offset);
+  const minA = Number(minAmount); if (Number.isFinite(minA) && minA > 0) { params.push(minA); where += ` AND w.amount >= $${params.length}`; }
+  const maxA = Number(maxAmount); if (Number.isFinite(maxA) && maxA > 0) { params.push(maxA); where += ` AND w.amount <= $${params.length}`; }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateFrom)) { params.push(dateFrom); where += ` AND w.created_at >= $${params.length}::date`; }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateTo))   { params.push(dateTo);   where += ` AND w.created_at <  ($${params.length}::date + INTERVAL '1 day')`; }
+
+  const queryParams = [...params, lim, offset];
 
   const { rows } = await pool.query(`
     SELECT w.id, w.amount, w.account_type, w.account_number, w.account_name,
-           w.status, w.note, w.created_at, w.processed_at,
-           u.id AS user_id, u.name AS user_name, u.email AS user_email, u.phone AS user_phone
+           w.status, w.note, w.created_at, w.processed_at, w.auto_processed, w.processed_by,
+           u.id AS user_id, u.name AS user_name, u.email AS user_email, u.phone AS user_phone, u.created_at AS user_created_at
     FROM withdrawals w JOIN users u ON u.id = w.user_id
     ${where}
     ORDER BY CASE WHEN w.status='pending' THEN 0 ELSE 1 END, w.created_at DESC
-    LIMIT $${params.length - 1} OFFSET $${params.length}
-  `, params);
+    LIMIT $${queryParams.length - 1} OFFSET $${queryParams.length}
+  `, queryParams);
 
-  const countParams = params.slice(0, -2);
-  const { rows: cr } = await pool.query(`SELECT COUNT(*) AS cnt FROM withdrawals w ${where}`, countParams);
+  const { rows: cr } = await pool.query(`SELECT COUNT(*) AS cnt FROM withdrawals w JOIN users u ON u.id = w.user_id ${where}`, params);
+
+  // Aggregate stats across the SAME filter (so admin sees stats for the current view)
+  const { rows: stats } = await pool.query(`
+    SELECT
+      COUNT(*) FILTER (WHERE w.status='pending')   AS pending_count,
+      COUNT(*) FILTER (WHERE w.status='completed') AS completed_count,
+      COUNT(*) FILTER (WHERE w.status='rejected')  AS rejected_count,
+      COALESCE(SUM(w.amount) FILTER (WHERE w.status='pending'),0)   AS pending_sum,
+      COALESCE(SUM(w.amount) FILTER (WHERE w.status='completed'),0) AS completed_sum,
+      COALESCE(SUM(w.amount) FILTER (WHERE w.status='rejected'),0)  AS rejected_sum,
+      COUNT(*) FILTER (WHERE w.auto_processed) AS auto_count
+    FROM withdrawals w JOIN users u ON u.id = w.user_id ${where}
+  `, params);
 
   res.json({
     withdrawals: rows.map(w => ({ ...w, amount: Number(w.amount) })),
     total: Number(cr[0].cnt),
-    page: Number(page),
-    limit: Number(limit),
+    page: pg,
+    limit: lim,
+    stats: {
+      pendingCount: Number(stats[0].pending_count),
+      completedCount: Number(stats[0].completed_count),
+      rejectedCount: Number(stats[0].rejected_count),
+      pendingSum: Number(stats[0].pending_sum),
+      completedSum: Number(stats[0].completed_sum),
+      rejectedSum: Number(stats[0].rejected_sum),
+      autoProcessedCount: Number(stats[0].auto_count),
+    },
   });
 });
 
-router.patch("/withdrawals/:id", async (req: AuthRequest, res) => {
+router.patch("/withdrawals/:id", require2faRecent, async (req: AuthRequest, res) => {
   const { id } = req.params;
   const { action, note } = req.body as { action: "approve" | "reject"; note?: string };
 
@@ -214,9 +275,10 @@ router.patch("/withdrawals/:id", async (req: AuthRequest, res) => {
   const newStatus = action === "approve" ? "completed" : "rejected";
 
   const { rows } = await pool.query(
-    `UPDATE withdrawals SET status=$1, note=$2, processed_at=NOW() WHERE id=$3 AND status='pending'
+    `UPDATE withdrawals SET status=$1, note=$2, processed_at=NOW(), processed_by=$4
+     WHERE id=$3 AND status='pending'
      RETURNING id, amount, user_id, account_type, account_number, account_name, status, note`,
-    [newStatus, note ?? null, Number(id)]
+    [newStatus, note ?? null, Number(id), req.userId]
   );
 
   if (!rows.length) {
@@ -323,7 +385,7 @@ router.get("/settings", async (req: AuthRequest, res) => {
   res.json(rows);
 });
 
-router.patch("/settings", async (req: AuthRequest, res) => {
+router.patch("/settings", require2faRecent, async (req: AuthRequest, res) => {
   const updates = req.body as Record<string, string>;
 
   for (const [key, value] of Object.entries(updates)) {
@@ -358,7 +420,7 @@ router.get("/commission-tiers", async (req: AuthRequest, res) => {
   res.json(rows.map(r => ({ ...r, platformLabel: PLATFORM_LABELS[r.platform] ?? r.platform })));
 });
 
-router.put("/commission-tiers", async (req: AuthRequest, res) => {
+router.put("/commission-tiers", require2faRecent, async (req: AuthRequest, res) => {
   const updates = req.body as Array<{
     platform: "shopee" | "lazada" | "tiktok";
     systemPercent: number; refL1Percent: number; refL2Percent: number; endUserPercent: number;

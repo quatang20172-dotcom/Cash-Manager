@@ -3,6 +3,7 @@ import { db, withdrawalsTable, walletsTable, transactionsTable } from "@workspac
 import { eq, sql, desc } from "drizzle-orm";
 import { requireAuthOrOtp, AuthRequest } from "../middlewares/auth";
 import { CreateWithdrawalBody } from "@workspace/api-zod";
+import { tryAutoApprove } from "./admin-payout";
 
 const router = Router();
 
@@ -70,6 +71,18 @@ router.post("/", requireAuthOrOtp, async (req: AuthRequest, res) => {
     referenceId: String(withdrawal.id),
   });
 
+  // Try auto-approve based on platform settings (silently — never blocks the response)
+  let finalStatus = withdrawal.status;
+  try {
+    const result = await tryAutoApprove(withdrawal.id);
+    if (result.autoProcessed) {
+      finalStatus = "completed";
+      req.log?.info?.({ withdrawalId: withdrawal.id, amount }, "withdrawal auto-approved");
+    }
+  } catch (err) {
+    req.log?.error?.({ err, withdrawalId: withdrawal.id }, "auto-approve check failed");
+  }
+
   res.status(201).json({
     id: withdrawal.id,
     userId: withdrawal.userId,
@@ -77,10 +90,11 @@ router.post("/", requireAuthOrOtp, async (req: AuthRequest, res) => {
     accountType: withdrawal.accountType,
     accountNumber: withdrawal.accountNumber,
     accountName: withdrawal.accountName,
-    status: withdrawal.status,
+    status: finalStatus,
     note: withdrawal.note,
     createdAt: withdrawal.createdAt,
     processedAt: withdrawal.processedAt,
+    autoProcessed: finalStatus === "completed",
   });
 });
 

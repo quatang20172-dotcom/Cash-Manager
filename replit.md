@@ -128,6 +128,14 @@ A cashback platform connecting Vietnamese shoppers and sellers on Shopee.
 - URL allowlist via `PLATFORM_DOMAINS` blocks open-redirect attacks; product URL must match selected platform
 - Atomic withdrawal: balance check + transaction record in single tx (mirrors `/api/withdrawals`)
 
+### Admin 2FA Security & Enhanced Payment Management
+- **2FA (TOTP) for admins**: `users.two_fa_enabled/two_fa_secret/two_fa_enabled_at` cols + `admin_2fa_sessions` table (10-min session tokens). Routes: `GET /api/admin/security/status`, `POST /api/admin/security/2fa/{setup,enable,verify,disable}`. Uses `otplib@^12.0.1` (v13 API broken) + `qrcode`.
+- **`require2faRecent` middleware** (in `routes/admin-security.ts`): If admin has 2FA enabled, requires `X-2FA-Token` header from a non-expired session, else returns 401 with `code: "TWO_FA_REQUIRED"`. Gates: `PATCH /api/admin/withdrawals/:id`, `PATCH /api/admin/users/:id/role`, `PATCH /api/admin/settings`, `PUT /api/admin/commission-tiers`, `PUT /api/admin/payout/auto-settings`, `POST /api/admin/payout/bulk-approve`.
+- **Auto-payout**: `auto_payout_settings` (single row id=1) — enabled, maxAmountPerTx, dailyTotalLimit, allowedAccountTypes[], minAccountAgeDays. `tryAutoApprove()` called from `POST /api/withdrawals` runs inside a transaction with `SELECT ... FOR UPDATE` on the settings row + withdrawal row → serializes concurrent requests so the daily-limit race is impossible. Daily usage is computed from `auto_processed=true AND processed_at::date = CURRENT_DATE`.
+- **Bulk approve** (`POST /api/admin/payout/bulk-approve`, max 200 ids): wrapped in BEGIN/COMMIT — both withdrawal status update + transaction status update commit atomically.
+- **Enhanced filters** (`GET /api/admin/withdrawals`): status, search (email/name/phone/account#), userId, accountType, minAmount, maxAmount, dateFrom/To, page/limit. Returns `{ withdrawals, total, stats }` where stats has pending/completed/rejected counts+sums + autoProcessedCount. All params parameterized ($1, $2, …).
+- **Frontend**: `lib/admin-api.ts` exposes `TwoFaRequiredError` + `setAdmin2faToken/clearAdmin2faToken` helpers (localStorage `admin_2fa_token`/`admin_2fa_exp`). `<TwoFaPromptModal/>` auto-prompts when `run2faAware()` catches `TwoFaRequiredError`. New pages: `/admin/security` (QR setup + enable/disable) and rewritten `/admin/withdrawals` (stats cards + advanced filters + bulk select + auto-payout config panel). Nav adds "Bảo mật 2FA" item.
+
 ### Nav Structure (simplified A+C direction)
 - Shopper main nav: 3 tabs only — Khám phá · Tạo link · Ví
 - Đơn hàng + Tài khoản moved to avatar dropdown menu

@@ -1,4 +1,4 @@
-import { pgTable, serial, text, timestamp, pgEnum } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, timestamp, pgEnum, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -19,6 +19,10 @@ export const usersTable = pgTable("users", {
   bankName: text("bank_name"),
   bankAccount: text("bank_account"),
   bankOwnerName: text("bank_owner_name"),
+  // 2FA (TOTP)
+  twoFaEnabled: boolean("two_fa_enabled").notNull().default(false),
+  twoFaSecret: text("two_fa_secret"),
+  twoFaEnabledAt: timestamp("two_fa_enabled_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

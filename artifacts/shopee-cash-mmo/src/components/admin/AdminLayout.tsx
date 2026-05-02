@@ -19,6 +19,7 @@ const NAV = [
   { href: "/admin/guides", label: "Hướng dẫn", icon: GraduationCap },
   { href: "/admin/faqs", label: "FAQ", icon: HelpCircle },
   { href: "/admin/support", label: "Hỗ trợ & Khiếu nại", icon: Headphones },
+  { href: "/admin/security", label: "Bảo mật 2FA", icon: Shield },
   { href: "/admin/settings", label: "Cài đặt", icon: Settings },
 ];
 

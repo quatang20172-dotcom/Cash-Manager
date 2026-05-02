@@ -40,6 +40,7 @@ import FaqPage from "@/pages/faq";
 import WishlistPage from "@/pages/wishlist";
 import SupportPage from "@/pages/support";
 import AdminSupportPage from "@/pages/admin/support";
+import AdminSecurity from "@/pages/admin/security";
 import SellerTools from "@/pages/seller/tools";
 import SellerLinks from "@/pages/seller/links";
 import SellerAnalytics from "@/pages/seller/analytics";
@@ -89,6 +90,7 @@ function AppRoutes() {
       <Route path="/admin/guides" component={AdminGuides} />
       <Route path="/admin/faqs" component={AdminFaqs} />
       <Route path="/admin/support" component={AdminSupportPage} />
+      <Route path="/admin/security" component={AdminSecurity} />
 
       {/* All other pages — inside AppLayout */}
       <Route>
