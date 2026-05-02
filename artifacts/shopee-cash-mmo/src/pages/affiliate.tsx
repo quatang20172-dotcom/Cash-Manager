@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatCurrency, formatPercent } from "@/lib/format";
+import { Link } from "wouter";
 import {
   Copy,
   Check,
@@ -19,6 +20,10 @@ import {
   ChevronUp,
   Phone,
   Info,
+  UserPlus,
+  BadgeCheck,
+  Wallet,
+  ArrowRight,
 } from "lucide-react";
 
 const API_BASE = "/api";
@@ -566,6 +571,40 @@ export default function Affiliate() {
           <span className="text-gray-600 font-medium">TikTok Shop 9%</span>
         </div>
       </div>
+
+      {/* Register CTA — only for non-authenticated users */}
+      {!isAuthenticated && (
+        <div className="bg-gradient-to-br from-orange-500 to-orange-600 rounded-2xl p-4 mb-4 shadow-sm">
+          <p className="text-white font-bold text-sm mb-3">Tối đa hoá tiền hoàn của bạn</p>
+          <div className="flex items-center gap-0 mb-4">
+            {[
+              { icon: UserPlus, label: "Đăng ký\nmiễn phí" },
+              { icon: BadgeCheck, label: "Cập nhật\nthông tin" },
+              { icon: Wallet, label: "Nhận\nhoàn tiền" },
+            ].map((step, i) => (
+              <div key={i} className="flex items-center flex-1 min-w-0">
+                <div className="flex flex-col items-center flex-1 min-w-0">
+                  <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center mb-1.5 shrink-0">
+                    <step.icon className="w-4 h-4 text-white" />
+                  </div>
+                  <p className="text-white/90 text-[10px] font-medium text-center leading-tight whitespace-pre-line">{step.label}</p>
+                </div>
+                {i < 2 && (
+                  <ArrowRight className="w-3.5 h-3.5 text-white/50 shrink-0 mx-1 mb-3" />
+                )}
+              </div>
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <Link href="/register" className="flex-1 h-10 rounded-xl bg-white text-orange-600 font-bold text-xs flex items-center justify-center hover:bg-orange-50 transition-colors">
+              Đăng ký miễn phí
+            </Link>
+            <Link href="/login" className="h-10 px-4 rounded-xl bg-white/20 text-white font-semibold text-xs flex items-center justify-center hover:bg-white/30 transition-colors whitespace-nowrap">
+              Đã có tài khoản
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* Loading skeleton */}
       {loading && (
