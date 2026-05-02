@@ -25,6 +25,7 @@ import {
   Wallet,
   ArrowRight,
   Link2,
+  X,
 } from "lucide-react";
 
 const API_BASE = "/api";
@@ -368,6 +369,7 @@ export default function Affiliate() {
   const [suggestions, setSuggestions] = useState<SuggestedProduct[]>([]);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [quickSaving, setQuickSaving] = useState<string | null>(null); // unique key being saved
+  const [showMobileDrawer, setShowMobileDrawer] = useState(false);
 
   // Validate phone
   function validatePhone(val: string): boolean {
@@ -469,9 +471,7 @@ export default function Affiliate() {
     }
   }, [inputUrl, toast, fetchSuggestions]);
 
-  // Load trending suggestions on mount
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { fetchSuggestions(""); }, []);
+  // Suggestions are only loaded after user calls fetchPreview (not on mount)
 
   // Quick save: create link from a suggestion card directly
   const handleQuickSave = useCallback(async (product: SuggestedProduct) => {
@@ -586,9 +586,82 @@ export default function Affiliate() {
   }, []);
 
   const visibleLinks = showAllLinks ? myLinks : myLinks.slice(0, 3);
+  const hasSuggestions = loadingSuggestions || suggestions.length > 0;
+
+  const renderSuggestions = () => loadingSuggestions ? (
+    <div className="grid grid-cols-2 gap-2">
+      {[1,2,3,4].map(i => (
+        <div key={i} className="bg-white rounded-xl border border-gray-100 p-3 space-y-2">
+          <Skeleton className="w-full aspect-square rounded-lg" />
+          <Skeleton className="h-3 w-full" />
+          <Skeleton className="h-3 w-2/3" />
+          <Skeleton className="h-8 w-full rounded-lg" />
+        </div>
+      ))}
+    </div>
+  ) : (
+    <div className="grid grid-cols-2 gap-2">
+      {suggestions.map((s) => {
+        const savingKey = String(s.dealId ?? s.itemId ?? s.originalUrl);
+        const isSaving = quickSaving === savingKey;
+        return (
+          <div key={s.dealId ?? `${s.shopId}-${s.itemId}-${s.originalUrl}`} className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden flex flex-col">
+            <div className="relative">
+              {s.productImage ? (
+                <img src={s.productImage} alt={s.productTitle ?? ""} className="w-full aspect-square object-cover" />
+              ) : (
+                <div className="w-full aspect-square bg-gray-100 flex items-center justify-center">
+                  <ShoppingCart className="w-8 h-8 text-gray-300" />
+                </div>
+              )}
+              {s.totalSold > 0 && (
+                <span className="absolute bottom-1.5 left-1.5 bg-black/60 text-white text-[9px] font-semibold px-1.5 py-0.5 rounded-full">
+                  Đã bán {s.totalSold >= 1000 ? `${(s.totalSold/1000).toFixed(1)}k` : s.totalSold}
+                </span>
+              )}
+              <span className="absolute top-1.5 right-1.5 bg-orange-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full">
+                -{s.cashbackPercent}%
+              </span>
+            </div>
+            <div className="p-2.5 flex flex-col flex-1">
+              <p className="text-xs font-medium text-gray-800 line-clamp-2 leading-tight mb-1.5 flex-1">
+                {s.productTitle ?? "Sản phẩm Shopee"}
+              </p>
+              <div className="flex items-center justify-between mb-2">
+                <div>
+                  {s.productPrice && <p className="text-orange-600 font-bold text-xs">{formatCurrency(s.productPrice)}</p>}
+                  {s.cashbackAmount && <p className="text-green-600 text-[10px] font-medium">Hoàn ~{formatCurrency(s.cashbackAmount)}</p>}
+                </div>
+                {s.rating && (
+                  <p className="text-[9px] text-yellow-500 flex items-center gap-0.5">
+                    <Star className="w-2.5 h-2.5 fill-current" />{s.rating}
+                  </p>
+                )}
+              </div>
+              <button
+                onClick={() => handleQuickSave(s)}
+                disabled={isSaving}
+                className="w-full h-8 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-[11px] font-bold transition-colors disabled:opacity-50 flex items-center justify-center gap-1"
+              >
+                {isSaving
+                  ? <span className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  : <><Link2 className="w-3 h-3" /> Tạo link nhanh</>}
+              </button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
 
   return (
-    <div className="max-w-lg mx-auto pb-12 px-4">
+    <>
+      {/* ── MAIN LAYOUT: single col mobile, 2-col desktop when suggestions visible ── */}
+      <div className={`mx-auto pb-16 px-4 transition-all duration-300 ${hasSuggestions ? "max-w-5xl" : "max-w-lg"}`}>
+        <div className="flex gap-6 items-start">
+          {/* ── LEFT COLUMN: main content ── */}
+          <div className="flex-1 min-w-0">
+
       {/* Header */}
       <div className="pt-6 pb-4">
         <h1 className="text-2xl font-extrabold text-gray-900 tracking-tight" data-testid="heading-affiliate">
@@ -771,99 +844,6 @@ export default function Affiliate() {
         </div>
       )}
 
-      {/* Similar products suggestions */}
-      {(loadingSuggestions || suggestions.length > 0) && (
-        <div className="mt-6 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="font-bold text-gray-800 text-sm flex items-center gap-2">
-              <span className="w-5 h-5 rounded-full bg-orange-100 flex items-center justify-center text-orange-500 text-[10px] font-bold">✦</span>
-              Sản phẩm tương tự
-              <span className="text-gray-400 font-normal text-xs">· ưu tiên bán chạy</span>
-            </h2>
-            {!loadingSuggestions && suggestions.length > 0 && (
-              <span className="text-[10px] text-gray-400">{suggestions.length} gợi ý</span>
-            )}
-          </div>
-
-          {loadingSuggestions ? (
-            <div className="grid grid-cols-2 gap-2">
-              {[1,2,3,4].map(i => (
-                <div key={i} className="bg-white rounded-xl border border-gray-100 p-3 space-y-2">
-                  <Skeleton className="w-full aspect-square rounded-lg" />
-                  <Skeleton className="h-3 w-full" />
-                  <Skeleton className="h-3 w-2/3" />
-                  <Skeleton className="h-8 w-full rounded-lg" />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-2">
-              {suggestions.map((s) => {
-                const savingKey = String(s.dealId ?? s.itemId ?? s.originalUrl);
-                const isSaving = quickSaving === savingKey;
-                return (
-                  <div key={s.dealId ?? `${s.shopId}-${s.itemId}-${s.originalUrl}`} className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden flex flex-col">
-                    {/* Product image */}
-                    <div className="relative">
-                      {s.productImage ? (
-                        <img src={s.productImage} alt={s.productTitle ?? ""} className="w-full aspect-square object-cover" />
-                      ) : (
-                        <div className="w-full aspect-square bg-gray-100 flex items-center justify-center">
-                          <ShoppingCart className="w-8 h-8 text-gray-300" />
-                        </div>
-                      )}
-                      {/* Sold badge */}
-                      {s.totalSold > 0 && (
-                        <span className="absolute bottom-1.5 left-1.5 bg-black/60 text-white text-[9px] font-semibold px-1.5 py-0.5 rounded-full">
-                          Đã bán {s.totalSold >= 1000 ? `${(s.totalSold/1000).toFixed(1)}k` : s.totalSold}
-                        </span>
-                      )}
-                      {/* Cashback badge */}
-                      <span className="absolute top-1.5 right-1.5 bg-orange-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full">
-                        -{s.cashbackPercent}%
-                      </span>
-                    </div>
-
-                    <div className="p-2.5 flex flex-col flex-1">
-                      <p className="text-xs font-medium text-gray-800 line-clamp-2 leading-tight mb-1.5 flex-1">
-                        {s.productTitle ?? "Sản phẩm Shopee"}
-                      </p>
-                      <div className="flex items-center justify-between mb-2">
-                        <div>
-                          {s.productPrice && (
-                            <p className="text-orange-600 font-bold text-xs">{formatCurrency(s.productPrice)}</p>
-                          )}
-                          {s.cashbackAmount && (
-                            <p className="text-green-600 text-[10px] font-medium">Hoàn ~{formatCurrency(s.cashbackAmount)}</p>
-                          )}
-                        </div>
-                        {s.rating && (
-                          <p className="text-[9px] text-yellow-500 flex items-center gap-0.5">
-                            <Star className="w-2.5 h-2.5 fill-current" />{s.rating}
-                          </p>
-                        )}
-                      </div>
-
-                      <button
-                        onClick={() => handleQuickSave(s)}
-                        disabled={isSaving}
-                        className="w-full h-8 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-[11px] font-bold transition-colors disabled:opacity-50 flex items-center justify-center gap-1"
-                      >
-                        {isSaving ? (
-                          <span className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                        ) : (
-                          <><Link2 className="w-3 h-3" /> Tạo link nhanh</>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
-
       {/* My links section */}
       <div className="space-y-3 mt-6">
         <div className="flex items-center justify-between">
@@ -945,6 +925,87 @@ export default function Affiliate() {
         *Số tiền hoàn thực tế phụ thuộc vào giá trị đơn hàng.<br />
         Một số shop có thể giới hạn hoàn tiền.
       </p>
-    </div>
+          </div>
+          {/* ── END LEFT COLUMN ── */}
+
+          {/* ── RIGHT COLUMN: suggestions sidebar (desktop only) ── */}
+          {hasSuggestions && (
+            <aside className="hidden lg:block w-72 xl:w-80 shrink-0 sticky top-20 self-start">
+              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                <div className="flex items-center justify-between px-4 py-3 border-b border-gray-50">
+                  <h2 className="font-bold text-gray-800 text-sm flex items-center gap-2">
+                    <span className="w-5 h-5 rounded-full bg-orange-100 flex items-center justify-center text-orange-500 text-[10px] font-bold">✦</span>
+                    Sản phẩm tương tự
+                  </h2>
+                  {!loadingSuggestions && (
+                    <span className="text-[10px] text-gray-400">{suggestions.length} gợi ý</span>
+                  )}
+                </div>
+                <div className="p-3 max-h-[calc(100vh-160px)] overflow-y-auto no-scrollbar">
+                  {renderSuggestions()}
+                </div>
+              </div>
+            </aside>
+          )}
+          {/* ── END RIGHT COLUMN ── */}
+        </div>
+      </div>
+      {/* ── END MAIN LAYOUT ── */}
+
+      {/* ── MOBILE BOTTOM DRAWER for suggestions ── */}
+      {hasSuggestions && (
+        <div className="lg:hidden">
+          {/* Floating pill button */}
+          <div className={`fixed bottom-20 inset-x-0 flex justify-center z-40 transition-opacity duration-200 ${showMobileDrawer ? "opacity-0 pointer-events-none" : "opacity-100"}`}>
+            <button
+              onClick={() => setShowMobileDrawer(true)}
+              className="flex items-center gap-2 bg-gray-900/90 backdrop-blur-sm text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl active:scale-95 transition-transform"
+            >
+              <span className="text-orange-400 text-sm">✦</span>
+              {loadingSuggestions ? "Đang tìm sản phẩm..." : `${suggestions.length} sản phẩm tương tự`}
+              <ChevronUp className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {/* Backdrop */}
+          {showMobileDrawer && (
+            <div
+              className="fixed inset-0 bg-black/50 z-40 backdrop-blur-sm"
+              onClick={() => setShowMobileDrawer(false)}
+            />
+          )}
+
+          {/* Bottom drawer */}
+          <div className={`fixed bottom-0 left-0 right-0 z-50 bg-white rounded-t-2xl shadow-2xl transition-transform duration-300 ease-out ${showMobileDrawer ? "translate-y-0" : "translate-y-full"}`}>
+            {/* Drag handle */}
+            <div
+              className="flex justify-center pt-3 pb-1 cursor-pointer"
+              onClick={() => setShowMobileDrawer(false)}
+            >
+              <div className="w-10 h-1 bg-gray-200 rounded-full" />
+            </div>
+            {/* Drawer header */}
+            <div className="flex items-center justify-between px-4 py-3 border-b border-gray-50">
+              <h2 className="font-bold text-gray-800 text-sm flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-orange-100 flex items-center justify-center text-orange-500 text-[10px] font-bold">✦</span>
+                Sản phẩm tương tự
+                <span className="text-gray-400 font-normal text-xs">· ưu tiên bán chạy</span>
+              </h2>
+              <button
+                onClick={() => setShowMobileDrawer(false)}
+                className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            {/* Scrollable content */}
+            <div className="p-3 overflow-y-auto max-h-[65vh] no-scrollbar pb-8">
+              {renderSuggestions()}
+            </div>
+          </div>
+        </div>
+      )}
+      {/* ── END MOBILE DRAWER ── */}
+    </>
   );
 }
