@@ -78,10 +78,16 @@ A cashback platform connecting Vietnamese shoppers and sellers on Shopee.
 - Token stored in `localStorage` as `scm_token`
 - Password salt: fixed string `"scm-secret"`
 
-### Affiliate Link Feature
-- `GET /api/affiliate/preview?url=` — parses Shopee URL, fetches product from Shopee API, returns cashback estimate
-- `POST /api/affiliate/links` — saves link with unique tracking code
-- `GET /api/affiliate/go/:code` — tracks click, redirects to original Shopee URL
+### Affiliate Link Feature (A+C UX direction)
+- `GET /api/affiliate/preview?url=` — auto-detects platform (Shopee/Lazada/TikTok), fetches product info, returns cashback estimate
+- `POST /api/affiliate/links` — saves link with unique 12-char tracking code
+- `GET /api/affiliate/go/:code` — tracks click, redirects to original URL
+- Cashback rates: Shopee 12%, Lazada 10%, TikTok Shop 9%
 - Shopee URL formats supported: `product-i.{shopId}.{itemId}`, `/shop/{shopId}/product/{itemId}`
+
+### Nav Structure (simplified A+C direction)
+- Shopper main nav: 3 tabs only — Khám phá · Tạo link · Ví
+- Đơn hàng + Tài khoản moved to avatar dropdown menu
+- Seller nav unchanged: Tổng quan · Chiến dịch · Đơn hàng
 
 See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
