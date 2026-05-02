@@ -12,3 +12,4 @@ export * from "./fake_notifications";
 export * from "./gamification";
 export * from "./blog";
 export * from "./guides";
+export * from "./saved_products";

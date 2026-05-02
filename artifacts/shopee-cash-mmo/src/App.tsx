@@ -37,6 +37,7 @@ import BlogPost from "@/pages/blog-post";
 import GuidesPage from "@/pages/guides";
 import GuideDetail from "@/pages/guide-detail";
 import FaqPage from "@/pages/faq";
+import WishlistPage from "@/pages/wishlist";
 import SellerTools from "@/pages/seller/tools";
 
 const queryClient = new QueryClient();
@@ -96,6 +97,7 @@ function AppRoutes() {
             <Route path="/huong-dan/:slug" component={GuideDetail} />
             <Route path="/huong-dan" component={GuidesPage} />
             <Route path="/faq" component={FaqPage} />
+            <Route path="/wishlist" component={() => <ProtectedRoute component={WishlistPage} allowedRoles={["shopper", "admin"]} />} />
 
             {/* Protected shopper routes */}
             <Route path="/orders" component={() => <ProtectedRoute component={Orders} allowedRoles={["shopper", "admin"]} />} />

@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Wallet, LogOut, LayoutDashboard, Megaphone, User, Link2, ShoppingCart, Tag, Home, ShoppingBag, Trophy, BookOpen, Wrench, GraduationCap } from "lucide-react";
+import { Wallet, LogOut, LayoutDashboard, Megaphone, User, Link2, ShoppingCart, Tag, Home, ShoppingBag, Trophy, BookOpen, Wrench, GraduationCap, Heart } from "lucide-react";
 import { useEffect, useState } from "react";
 
 function ShopeeIcon({ size = 16 }: { size?: number }) {
@@ -70,7 +70,6 @@ export function Navbar() {
     { href: "/", label: "Trang chủ", icon: Home },
     { href: "/affiliate", label: "Hoàn tiền", icon: Link2 },
     { href: "/coupons", label: "Mã giảm giá", icon: Tag },
-    { href: "/gamification", label: "Nhiệm vụ", icon: Trophy },
     { href: "/blog", label: "Blog", icon: BookOpen },
     { href: "/huong-dan", label: "Hướng dẫn", icon: GraduationCap },
   ];
@@ -175,6 +174,12 @@ export function Navbar() {
                   </>
                 ) : (
                   <>
+                    <DropdownMenuItem asChild>
+                      <Link href="/wishlist" className="w-full cursor-pointer flex items-center">
+                        <Heart className="mr-2 h-4 w-4 text-red-400" />
+                        <span>Sản phẩm yêu thích</span>
+                      </Link>
+                    </DropdownMenuItem>
                     <DropdownMenuItem asChild>
                       <Link href="/gamification" className="w-full cursor-pointer flex items-center">
                         <Trophy className="mr-2 h-4 w-4 text-yellow-500" />
