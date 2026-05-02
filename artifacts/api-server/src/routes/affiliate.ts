@@ -1,8 +1,8 @@
 import { Router } from "express";
-import { db, affiliateLinksTable } from "@workspace/db";
-import { eq, desc, or, and } from "drizzle-orm";
+import { db, affiliateLinksTable, usersTable } from "@workspace/db";
+import { eq, desc } from "drizzle-orm";
 import { randomBytes } from "crypto";
-import { optionalAuth, requireAuth, AuthRequest } from "../middlewares/auth";
+import { optionalAuth, AuthRequest } from "../middlewares/auth";
 import { logger } from "../lib/logger";
 
 const router = Router();
@@ -64,14 +64,20 @@ async function fetchShopeeProduct(shopId: string, itemId: string) {
   return await res.json() as any;
 }
 
-// Normalize phone: strip non-digits, ensure starts with 0
 function normalizePhone(phone: string): string {
   const digits = phone.replace(/\D/g, "");
   if (digits.startsWith("84") && digits.length === 11) return "0" + digits.slice(2);
   return digits;
 }
 
-// GET /api/affiliate/preview?url=... (public — no auth required)
+// Generate a sub-ID that encodes the user/phone for Shopee tracking
+function buildSubId(userId: number | null, phone: string | null): string {
+  if (userId) return `u${userId}`;
+  if (phone) return `p${phone.replace(/\D/g, "").slice(-8)}`;
+  return "anon";
+}
+
+// GET /api/affiliate/preview?url=... (public)
 router.get("/preview", optionalAuth, async (req: AuthRequest, res) => {
   const { url } = req.query as { url?: string };
   if (!url) {
@@ -83,25 +89,13 @@ router.get("/preview", optionalAuth, async (req: AuthRequest, res) => {
   const cashbackPercent = PLATFORM_RATES[platform];
 
   if (platform === "lazada") {
-    res.json({
-      platform: "lazada",
-      productTitle: null, productImage: null, productPrice: null,
-      shopName: null, rating: null, totalSold: null,
-      cashbackPercent, cashbackAmount: null, originalUrl: url, available: false,
-    });
+    res.json({ platform: "lazada", productTitle: null, productImage: null, productPrice: null, shopName: null, rating: null, totalSold: null, cashbackPercent, cashbackAmount: null, originalUrl: url, available: false });
     return;
   }
-
   if (platform === "tiktok") {
-    res.json({
-      platform: "tiktok",
-      productTitle: null, productImage: null, productPrice: null,
-      shopName: null, rating: null, totalSold: null,
-      cashbackPercent, cashbackAmount: null, originalUrl: url, available: false,
-    });
+    res.json({ platform: "tiktok", productTitle: null, productImage: null, productPrice: null, shopName: null, rating: null, totalSold: null, cashbackPercent, cashbackAmount: null, originalUrl: url, available: false });
     return;
   }
-
   if (platform === "shopee") {
     const parsed = parseShopeeUrl(url);
     if (!parsed) {
@@ -139,7 +133,7 @@ router.get("/preview", optionalAuth, async (req: AuthRequest, res) => {
   res.status(400).json({ message: "Chỉ hỗ trợ link từ Shopee, Lazada và TikTok Shop" });
 });
 
-// POST /api/affiliate/links — public: accepts phone OR uses auth token if present
+// POST /api/affiliate/links — create link (auth optional; phone for guest/family sharing)
 router.post("/links", optionalAuth, async (req: AuthRequest, res) => {
   const { url, productTitle, productImage, productPrice, shopName, shopId, itemId, cashbackPercent, platform, phone } = req.body;
 
@@ -148,22 +142,31 @@ router.post("/links", optionalAuth, async (req: AuthRequest, res) => {
     return;
   }
 
-  // Must have either authenticated user OR phone number
-  const resolvedUserId = req.userId ?? null;
-  const resolvedPhone = phone ? normalizePhone(String(phone)) : null;
+  let resolvedUserId = req.userId ?? null;
+  let resolvedPhone: string | null = phone ? normalizePhone(String(phone)) : null;
 
   if (!resolvedUserId && !resolvedPhone) {
     res.status(400).json({ message: "Vui lòng nhập số điện thoại để nhận tiền hoàn" });
     return;
   }
 
-  // Validate phone format (VN numbers: 10 digits starting with 0)
   if (resolvedPhone && (resolvedPhone.length !== 10 || !resolvedPhone.startsWith("0"))) {
     res.status(400).json({ message: "Số điện thoại không hợp lệ (phải là SĐT Việt Nam 10 chữ số)" });
     return;
   }
 
+  // Family sharing: if phone provided and a registered user has that phone → link to their account
+  if (resolvedPhone && !resolvedUserId) {
+    const [phoneUser] = await db.select({ id: usersTable.id })
+      .from(usersTable).where(eq(usersTable.phone, resolvedPhone)).limit(1);
+    if (phoneUser) {
+      resolvedUserId = phoneUser.id;
+      resolvedPhone = null; // linked to account, no need to store phone separately
+    }
+  }
+
   const trackingCode = randomBytes(6).toString("hex");
+  const subId = buildSubId(resolvedUserId, resolvedPhone);
 
   const [link] = await db.insert(affiliateLinksTable).values({
     userId: resolvedUserId,
@@ -179,7 +182,7 @@ router.post("/links", optionalAuth, async (req: AuthRequest, res) => {
     cashbackPercent: String(cashbackPercent ?? 12),
   }).returning();
 
-  res.status(201).json(formatLink(link, platform ?? "shopee"));
+  res.status(201).json({ ...formatLink(link, platform ?? "shopee"), subId });
 });
 
 // GET /api/affiliate/links — list by userId (auth) OR phone (query param)
@@ -207,7 +210,7 @@ router.get("/links", optionalAuth, async (req: AuthRequest, res) => {
   res.json(links.map(l => formatLink(l, "shopee")));
 });
 
-// GET /api/affiliate/go/:code — redirect (track click, public)
+// GET /api/affiliate/go/:code — redirect (track click)
 router.get("/go/:code", async (req, res) => {
   const { code } = req.params;
   const [link] = await db.select().from(affiliateLinksTable)

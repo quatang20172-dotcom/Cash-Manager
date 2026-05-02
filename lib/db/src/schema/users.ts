@@ -9,10 +9,16 @@ export const usersTable = pgTable("users", {
   email: text("email").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
   name: text("name").notNull(),
+  phone: text("phone").unique(),
   role: userRoleEnum("role").notNull().default("shopper"),
   referralCode: text("referral_code").notNull().unique(),
   referredByCode: text("referred_by_code"),
   avatarUrl: text("avatar_url"),
+  // Payment accounts
+  momoPhone: text("momo_phone"),
+  bankName: text("bank_name"),
+  bankAccount: text("bank_account"),
+  bankOwnerName: text("bank_owner_name"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

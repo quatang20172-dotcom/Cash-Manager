@@ -208,6 +208,17 @@ function SavedLinkCard({ link }: { link: AffiliateLink }) {
     } catch {}
   };
 
+  const handleShare = async () => {
+    const text = link.productTitle
+      ? `Mua "${link.productTitle}" qua link này để được hoàn tiền ${link.cashbackPercent}%!\n${trackingUrl}`
+      : `Link hoàn tiền ${link.cashbackPercent}% ShopeeCash:\n${trackingUrl}`;
+    if (navigator.share) {
+      try { await navigator.share({ title: "ShopeeCash — Link hoàn tiền", text, url: trackingUrl }); return; }
+      catch {}
+    }
+    await navigator.clipboard.writeText(trackingUrl);
+  };
+
   return (
     <div className="bg-white rounded-xl border border-gray-100 p-4 shadow-sm">
       <div className="flex gap-3 mb-3">
@@ -234,16 +245,14 @@ function SavedLinkCard({ link }: { link: AffiliateLink }) {
       {/* Tracking URL row */}
       <div className="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 mb-3">
         <code className="text-xs text-gray-500 flex-1 truncate">{trackingUrl}</code>
-        <button
-          onClick={handleCopy}
-          className="text-orange-500 hover:text-orange-600 transition-colors shrink-0"
-        >
+        <button onClick={handleCopy} className="text-orange-500 hover:text-orange-600 transition-colors shrink-0">
           {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
         </button>
       </div>
 
-      <div className="flex items-center justify-between text-xs text-gray-400">
-        <div className="flex items-center gap-3">
+      {/* Action row */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3 text-xs text-gray-400">
           <span className="flex items-center gap-1">
             <MousePointerClick className="h-3 w-3" />{link.clickCount} click
           </span>
@@ -252,10 +261,18 @@ function SavedLinkCard({ link }: { link: AffiliateLink }) {
             {new Date(link.createdAt).toLocaleDateString("vi-VN")}
           </span>
         </div>
-        <a href={link.originalUrl} target="_blank" rel="noopener noreferrer"
-          className="flex items-center gap-1 hover:text-orange-500 transition-colors">
-          Xem <ExternalLink className="h-3 w-3" />
-        </a>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleShare}
+            className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-orange-50 text-orange-600 hover:bg-orange-100 font-semibold transition-colors"
+          >
+            <Share2 className="h-3.5 w-3.5" /> Chia sẻ
+          </button>
+          <a href={link.originalUrl} target="_blank" rel="noopener noreferrer"
+            className="flex items-center gap-1 text-xs text-gray-400 hover:text-orange-500 transition-colors">
+            Xem <ExternalLink className="h-3 w-3" />
+          </a>
+        </div>
       </div>
     </div>
   );

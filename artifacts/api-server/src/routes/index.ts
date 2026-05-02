@@ -9,6 +9,7 @@ import withdrawalsRouter from "./withdrawals";
 import sellerRouter from "./seller";
 import affiliateRouter from "./affiliate";
 import statsRouter from "./stats";
+import userRouter from "./user";
 
 const router: IRouter = Router();
 
@@ -22,5 +23,6 @@ router.use("/withdrawals", withdrawalsRouter);
 router.use("/seller", sellerRouter);
 router.use("/affiliate", affiliateRouter);
 router.use("/stats", statsRouter);
+router.use("/user", userRouter);
 
 export default router;

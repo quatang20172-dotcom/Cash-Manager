@@ -18,6 +18,30 @@ function generateReferralCode(): string {
   return randomBytes(4).toString("hex").toUpperCase();
 }
 
+function normalizePhone(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.startsWith("84") && digits.length === 11) return "0" + digits.slice(2);
+  return digits;
+}
+
+function formatUser(user: typeof usersTable.$inferSelect) {
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    phone: user.phone,
+    role: user.role,
+    referralCode: user.referralCode,
+    referredByCode: user.referredByCode,
+    avatarUrl: user.avatarUrl,
+    momoPhone: user.momoPhone,
+    bankName: user.bankName,
+    bankAccount: user.bankAccount,
+    bankOwnerName: user.bankOwnerName,
+    createdAt: user.createdAt,
+  };
+}
+
 router.post("/register", async (req, res) => {
   const parsed = AuthRegisterBody.safeParse(req.body);
   if (!parsed.success) {
@@ -26,11 +50,21 @@ router.post("/register", async (req, res) => {
   }
 
   const { email, password, name, role = "shopper", referralCode: referredCode } = parsed.data;
+  const phoneRaw = (req.body as any).phone as string | undefined;
+  const phone = phoneRaw ? normalizePhone(phoneRaw) : undefined;
 
   const existing = await db.select().from(usersTable).where(eq(usersTable.email, email)).limit(1);
   if (existing.length > 0) {
     res.status(409).json({ message: "Email đã được sử dụng" });
     return;
+  }
+
+  if (phone) {
+    const existingPhone = await db.select().from(usersTable).where(eq(usersTable.phone, phone)).limit(1);
+    if (existingPhone.length > 0) {
+      res.status(409).json({ message: "Số điện thoại đã được đăng ký" });
+      return;
+    }
   }
 
   const referralCode = generateReferralCode();
@@ -40,6 +74,7 @@ router.post("/register", async (req, res) => {
     email,
     passwordHash,
     name,
+    phone: phone ?? null,
     role: role as "shopper" | "seller",
     referralCode,
     referredByCode: referredCode,
@@ -52,18 +87,7 @@ router.post("/register", async (req, res) => {
 
   const token = generateToken(user.id);
 
-  res.status(201).json({
-    user: {
-      id: user.id,
-      email: user.email,
-      name: user.name,
-      role: user.role,
-      referralCode: user.referralCode,
-      avatarUrl: user.avatarUrl,
-      createdAt: user.createdAt,
-    },
-    token,
-  });
+  res.status(201).json({ user: formatUser(user), token });
 });
 
 router.post("/login", async (req, res) => {
@@ -82,19 +106,7 @@ router.post("/login", async (req, res) => {
   }
 
   const token = generateToken(user.id);
-
-  res.json({
-    user: {
-      id: user.id,
-      email: user.email,
-      name: user.name,
-      role: user.role,
-      referralCode: user.referralCode,
-      avatarUrl: user.avatarUrl,
-      createdAt: user.createdAt,
-    },
-    token,
-  });
+  res.json({ user: formatUser(user), token });
 });
 
 router.post("/logout", (req, res) => {
@@ -119,15 +131,7 @@ router.get("/me", async (req, res) => {
       return;
     }
 
-    res.json({
-      id: user.id,
-      email: user.email,
-      name: user.name,
-      role: user.role,
-      referralCode: user.referralCode,
-      avatarUrl: user.avatarUrl,
-      createdAt: user.createdAt,
-    });
+    res.json(formatUser(user));
   } catch {
     res.status(401).json({ message: "Token không hợp lệ" });
   }
