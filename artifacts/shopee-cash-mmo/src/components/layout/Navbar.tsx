@@ -47,9 +47,9 @@ export function Navbar() {
         </Link>
 
         {/* Center nav tabs */}
-        {isAuthenticated && (
-          <div className="flex items-center gap-1">
-            {links.map((link) => {
+        <div className="flex items-center gap-1">
+          {isAuthenticated ? (
+            links.map((link) => {
               const isActive = location === link.href;
               return (
                 <Link
@@ -65,9 +65,33 @@ export function Navbar() {
                   <span className="hidden sm:inline">{link.label}</span>
                 </Link>
               );
-            })}
-          </div>
-        )}
+            })
+          ) : (
+            /* Guest: show Khám phá + Tạo link */
+            <>
+              {[
+                { href: "/", label: "Khám phá", icon: ShoppingBag },
+                { href: "/affiliate", label: "Tạo link", icon: Link2 },
+              ].map((link) => {
+                const isActive = location === link.href;
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
+                      isActive
+                        ? "bg-orange-50 text-orange-600 font-semibold"
+                        : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                    }`}
+                  >
+                    <link.icon className={`h-4 w-4 ${isActive ? "text-orange-500" : ""}`} />
+                    <span className="hidden sm:inline">{link.label}</span>
+                  </Link>
+                );
+              })}
+            </>
+          )}
+        </div>
 
         {/* Right: auth */}
         <div className="flex items-center gap-2 shrink-0">
