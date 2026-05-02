@@ -1,22 +1,35 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: ShopeeCash MMO API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: deals
+    description: Deals and products with cashback
+  - name: orders
+    description: Orders and cashback tracking
+  - name: wallet
+    description: SCM Wallet management
+  - name: transactions
+    description: Transaction history
+  - name: withdrawals
+    description: Withdrawal requests
+  - name: seller
+    description: Seller campaign management
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +37,439 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/register:
+    post:
+      operationId: authRegister
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterBody"
+      responses:
+        "201":
+          description: User registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+
+  /auth/login:
+    post:
+      operationId: authLogin
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+
+  /auth/logout:
+    post:
+      operationId: authLogout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /deals:
+    get:
+      operationId: listDeals
+      tags: [deals]
+      summary: List deals with cashback
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: minCashback
+          in: query
+          schema:
+            type: number
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Deals list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DealsListResponse"
+
+  /deals/trending:
+    get:
+      operationId: listTrendingDeals
+      tags: [deals]
+      summary: Get trending/hot deals
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: Trending deals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Deal"
+
+  /deals/categories:
+    get:
+      operationId: listDealCategories
+      tags: [deals]
+      summary: Get categories with deal counts
+      responses:
+        "200":
+          description: Categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DealCategory"
+
+  /deals/{id}:
+    get:
+      operationId: getDeal
+      tags: [deals]
+      summary: Get deal details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deal detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deal"
+
+  /orders:
+    get:
+      operationId: listOrders
+      tags: [orders]
+      summary: List user orders
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, approved, rejected, completed]
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Orders list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrdersListResponse"
+    post:
+      operationId: createOrder
+      tags: [orders]
+      summary: Record a new order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOrderBody"
+      responses:
+        "201":
+          description: Order created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+  /orders/{id}:
+    get:
+      operationId: getOrder
+      tags: [orders]
+      summary: Get order details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Order detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+  /wallet:
+    get:
+      operationId: getWallet
+      tags: [wallet]
+      summary: Get wallet info and summary
+      responses:
+        "200":
+          description: Wallet summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WalletSummary"
+
+  /transactions:
+    get:
+      operationId: listTransactions
+      tags: [transactions]
+      summary: List wallet transactions
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [cashback, withdrawal, referral, bonus]
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Transactions list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionsListResponse"
+
+  /withdrawals:
+    get:
+      operationId: listWithdrawals
+      tags: [withdrawals]
+      summary: List withdrawal requests
+      responses:
+        "200":
+          description: Withdrawals list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Withdrawal"
+    post:
+      operationId: createWithdrawal
+      tags: [withdrawals]
+      summary: Request withdrawal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateWithdrawalBody"
+      responses:
+        "201":
+          description: Withdrawal requested
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Withdrawal"
+
+  /seller/dashboard:
+    get:
+      operationId: getSellerDashboard
+      tags: [seller]
+      summary: Get seller dashboard summary
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SellerDashboard"
+
+  /seller/campaigns:
+    get:
+      operationId: listSellerCampaigns
+      tags: [seller]
+      summary: List seller campaigns
+      responses:
+        "200":
+          description: Campaigns list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Campaign"
+    post:
+      operationId: createCampaign
+      tags: [seller]
+      summary: Create a new campaign
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCampaignBody"
+      responses:
+        "201":
+          description: Campaign created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Campaign"
+
+  /seller/campaigns/{id}:
+    put:
+      operationId: updateCampaign
+      tags: [seller]
+      summary: Update a campaign
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCampaignBody"
+      responses:
+        "200":
+          description: Campaign updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Campaign"
+    delete:
+      operationId: deleteCampaign
+      tags: [seller]
+      summary: Delete a campaign
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Campaign deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /seller/funds:
+    post:
+      operationId: addSellerFunds
+      tags: [seller]
+      summary: Add funds to seller account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddFundsBody"
+      responses:
+        "200":
+          description: Funds added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SellerFundResponse"
+
+  /seller/orders:
+    get:
+      operationId: listSellerOrders
+      tags: [seller]
+      summary: List orders from seller's campaigns
+      parameters:
+        - name: campaignId
+          in: query
+          schema:
+            type: integer
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Seller orders list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrdersListResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +477,448 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required: [message]
+
+    RegisterBody:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 6
+        name:
+          type: string
+        role:
+          type: string
+          enum: [shopper, seller]
+          default: shopper
+        referralCode:
+          type: string
+      required: [email, password, name]
+
+    LoginBody:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required: [email, password]
+
+    AuthResponse:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        token:
+          type: string
+      required: [user, token]
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum: [shopper, seller, admin]
+        referralCode:
+          type: string
+        avatarUrl:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, email, name, role, referralCode, createdAt]
+
+    Deal:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        imageUrl:
+          type: string
+        shopName:
+          type: string
+        shopImageUrl:
+          type: string
+        originalPrice:
+          type: number
+        discountedPrice:
+          type: number
+        cashbackPercent:
+          type: number
+        cashbackAmount:
+          type: number
+        category:
+          type: string
+        shopeeUrl:
+          type: string
+        isTrending:
+          type: boolean
+        totalOrders:
+          type: integer
+        rating:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, title, shopName, originalPrice, cashbackPercent, category, shopeeUrl, isTrending, createdAt]
+
+    DealsListResponse:
+      type: object
+      properties:
+        deals:
+          type: array
+          items:
+            $ref: "#/components/schemas/Deal"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required: [deals, total, page, limit]
+
+    DealCategory:
+      type: object
+      properties:
+        name:
+          type: string
+        dealCount:
+          type: integer
+        iconUrl:
+          type: string
+      required: [name, dealCount]
+
+    Order:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        dealId:
+          type: integer
+        dealTitle:
+          type: string
+        shopName:
+          type: string
+        orderAmount:
+          type: number
+        cashbackAmount:
+          type: number
+        cashbackPercent:
+          type: number
+        status:
+          type: string
+          enum: [pending, approved, rejected, completed]
+        shopeeOrderId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+      required: [id, userId, dealId, dealTitle, shopName, orderAmount, cashbackAmount, cashbackPercent, status, createdAt]
+
+    OrdersListResponse:
+      type: object
+      properties:
+        orders:
+          type: array
+          items:
+            $ref: "#/components/schemas/Order"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required: [orders, total, page, limit]
+
+    CreateOrderBody:
+      type: object
+      properties:
+        dealId:
+          type: integer
+        orderAmount:
+          type: number
+        shopeeOrderId:
+          type: string
+      required: [dealId, orderAmount]
+
+    WalletSummary:
+      type: object
+      properties:
+        balance:
+          type: number
+        pendingCashback:
+          type: number
+        confirmedCashback:
+          type: number
+        totalWithdrawn:
+          type: number
+        totalEarned:
+          type: number
+        referralEarnings:
+          type: number
+      required: [balance, pendingCashback, confirmedCashback, totalWithdrawn, totalEarned, referralEarnings]
+
+    Transaction:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        type:
+          type: string
+          enum: [cashback, withdrawal, referral, bonus]
+        amount:
+          type: number
+        description:
+          type: string
+        status:
+          type: string
+          enum: [pending, completed, failed]
+        referenceId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, userId, type, amount, description, status, createdAt]
+
+    TransactionsListResponse:
+      type: object
+      properties:
+        transactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required: [transactions, total, page, limit]
+
+    Withdrawal:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        amount:
+          type: number
+        accountType:
+          type: string
+          enum: [momo, zalopay, bank_transfer, shopee_pay]
+        accountNumber:
+          type: string
+        accountName:
+          type: string
+        status:
+          type: string
+          enum: [pending, processing, completed, rejected]
+        note:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        processedAt:
+          type: string
+          format: date-time
+      required: [id, userId, amount, accountType, accountNumber, accountName, status, createdAt]
+
+    CreateWithdrawalBody:
+      type: object
+      properties:
+        amount:
+          type: number
+          minimum: 50000
+        accountType:
+          type: string
+          enum: [momo, zalopay, bank_transfer, shopee_pay]
+        accountNumber:
+          type: string
+        accountName:
+          type: string
+      required: [amount, accountType, accountNumber, accountName]
+
+    SellerDashboard:
+      type: object
+      properties:
+        totalOrders:
+          type: integer
+        totalCashbackPaid:
+          type: number
+        totalRevenue:
+          type: number
+        roi:
+          type: number
+        activeCampaigns:
+          type: integer
+        availableFunds:
+          type: number
+        ordersThisMonth:
+          type: integer
+        revenueThisMonth:
+          type: number
+        ordersTrend:
+          type: array
+          items:
+            $ref: "#/components/schemas/TrendPoint"
+        cashbackTrend:
+          type: array
+          items:
+            $ref: "#/components/schemas/TrendPoint"
+        topProducts:
+          type: array
+          items:
+            $ref: "#/components/schemas/TopProduct"
+      required: [totalOrders, totalCashbackPaid, totalRevenue, roi, activeCampaigns, availableFunds, ordersThisMonth, revenueThisMonth, ordersTrend, cashbackTrend, topProducts]
+
+    TrendPoint:
+      type: object
+      properties:
+        date:
+          type: string
+        value:
+          type: number
+      required: [date, value]
+
+    TopProduct:
+      type: object
+      properties:
+        productTitle:
+          type: string
+        orders:
+          type: integer
+        revenue:
+          type: number
+        cashbackPaid:
+          type: number
+      required: [productTitle, orders, revenue, cashbackPaid]
+
+    Campaign:
+      type: object
+      properties:
+        id:
+          type: integer
+        sellerId:
+          type: integer
+        productTitle:
+          type: string
+        productImageUrl:
+          type: string
+        productUrl:
+          type: string
+        category:
+          type: string
+        originalPrice:
+          type: number
+        cashbackPercent:
+          type: number
+        budget:
+          type: number
+        spent:
+          type: number
+        totalOrders:
+          type: integer
+        status:
+          type: string
+          enum: [active, paused, ended, draft]
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, sellerId, productTitle, productUrl, category, originalPrice, cashbackPercent, budget, spent, totalOrders, status, createdAt]
+
+    CreateCampaignBody:
+      type: object
+      properties:
+        productTitle:
+          type: string
+        productImageUrl:
+          type: string
+        productUrl:
+          type: string
+        category:
+          type: string
+        originalPrice:
+          type: number
+        cashbackPercent:
+          type: number
+          minimum: 1
+          maximum: 80
+        budget:
+          type: number
+        endDate:
+          type: string
+          format: date-time
+      required: [productTitle, productUrl, category, originalPrice, cashbackPercent, budget]
+
+    UpdateCampaignBody:
+      type: object
+      properties:
+        cashbackPercent:
+          type: number
+          minimum: 1
+          maximum: 80
+        budget:
+          type: number
+        status:
+          type: string
+          enum: [active, paused, ended]
+        endDate:
+          type: string
+          format: date-time
+
+    AddFundsBody:
+      type: object
+      properties:
+        amount:
+          type: number
+          minimum: 100000
+        paymentMethod:
+          type: string
+          enum: [bank_transfer, momo, zalopay]
+      required: [amount, paymentMethod]
+
+    SellerFundResponse:
+      type: object
+      properties:
+        availableFunds:
+          type: number
+        addedAmount:
+          type: number
+        message:
+          type: string
+      required: [availableFunds, addedAmount, message]
