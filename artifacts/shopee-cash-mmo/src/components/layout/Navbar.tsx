@@ -76,8 +76,11 @@ export function Navbar() {
 
   const sellerLinks = [
     { href: "/seller", label: "Tổng quan", icon: LayoutDashboard },
+    { href: "/seller/links", label: "Link hoàn tiền", icon: Link2 },
+    { href: "/seller/analytics", label: "Phân tích", icon: BarChart2 },
     { href: "/seller/campaigns", label: "Chiến dịch", icon: Megaphone },
     { href: "/seller/orders", label: "Đơn hàng", icon: ShoppingBag },
+    { href: "/seller/withdrawals", label: "Rút tiền", icon: Banknote },
     { href: "/seller/tools", label: "Công cụ", icon: Wrench },
   ];
 
@@ -169,6 +172,24 @@ export function Navbar() {
                       <Link href="/seller" className="w-full cursor-pointer flex items-center">
                         <LayoutDashboard className="mr-2 h-4 w-4" />
                         <span>Dashboard</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href={`/shop/${user?.referralCode || ""}`} className="w-full cursor-pointer flex items-center">
+                        <Store className="mr-2 h-4 w-4 text-orange-500" />
+                        <span>Trang shop của tôi</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/seller/notifications" className="w-full cursor-pointer flex items-center">
+                        <Bell className="mr-2 h-4 w-4 text-blue-500" />
+                        <span>Thông báo</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/seller/withdrawals" className="w-full cursor-pointer flex items-center">
+                        <Wallet className="mr-2 h-4 w-4" />
+                        <span>Ví & Rút tiền</span>
                       </Link>
                     </DropdownMenuItem>
                   </>

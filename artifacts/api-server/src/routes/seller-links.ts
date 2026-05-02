@@ -13,6 +13,24 @@ function makeShortCode() {
 
 const PLATFORM_DEFAULTS: Record<string, number> = { shopee: 12, lazada: 10, tiktok: 9 };
 
+const PLATFORM_DOMAINS: Record<string, string[]> = {
+  shopee: ["shopee.vn", "shp.ee"],
+  lazada: ["lazada.vn", "s.lazada.vn"],
+  tiktok: ["tiktok.com", "shop.tiktok.com", "vt.tiktok.com"],
+};
+
+function isAllowedProductUrl(url: string, platform: string): boolean {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return false;
+    const host = u.hostname.toLowerCase();
+    const allowed = PLATFORM_DOMAINS[platform] || [];
+    return allowed.some(d => host === d || host.endsWith("." + d));
+  } catch {
+    return false;
+  }
+}
+
 const CreateLinkBody = z.object({
   productTitle: z.string().min(3),
   productUrl: z.string().url(),
@@ -50,6 +68,11 @@ router.post("/", requireAuth, requireSeller, async (req: AuthRequest, res: Respo
   }
 
   const { productTitle, productUrl, productImageUrl, platform, cashbackPercent } = parsed.data;
+
+  if (!isAllowedProductUrl(productUrl, platform)) {
+    res.status(400).json({ message: `URL sản phẩm phải thuộc sàn ${platform} (vd: ${PLATFORM_DOMAINS[platform].join(", ")})` });
+    return;
+  }
 
   let shortCode = makeShortCode();
   let attempts = 0;
@@ -134,6 +157,12 @@ router.get("/r/:code", optionalAuth, async (req: Request, res: Response) => {
     .limit(1);
 
   if (!link) { res.status(404).json({ message: "Link không tồn tại hoặc đã bị vô hiệu hóa" }); return; }
+
+  // Defense-in-depth: re-validate destination at redirect time
+  if (!isAllowedProductUrl(link.productUrl, link.platform)) {
+    res.status(400).json({ message: "Link không hợp lệ" });
+    return;
+  }
 
   // Increment click count asynchronously
   db.update(sellerShopLinksTable)
@@ -225,16 +254,18 @@ router.get("/analytics", requireAuth, requireSeller, async (req: AuthRequest, re
     .slice(0, 5)
     .map(formatLink);
 
-  // 7-day trend (mock data augmented with real click counts spread)
+  // 7-day trend: deterministic distribution of actual totals across the week
+  // (Real per-day tracking will require a click_events table — TODO when added.)
   const trend = [];
+  const weights = [0.10, 0.12, 0.13, 0.14, 0.15, 0.17, 0.19]; // older → newer
   for (let i = 6; i >= 0; i--) {
     const d = new Date();
     d.setDate(d.getDate() - i);
-    const base = Math.max(1, Math.floor(totalClicks / 7));
+    const w = weights[6 - i];
     trend.push({
       date: d.toISOString().split("T")[0],
-      clicks: Math.max(0, base + Math.floor(Math.random() * base * 0.5) - Math.floor(base * 0.25)),
-      orders: Math.max(0, Math.floor(base * 0.05)),
+      clicks: Math.round(totalClicks * w),
+      orders: Math.round(totalOrders * w),
     });
   }
 
@@ -278,21 +309,60 @@ router.post("/withdrawals", requireAuth, requireSeller, async (req: AuthRequest,
   const { pool } = await import("@workspace/db");
   const { amount, accountType, accountNumber, accountName } = parsed.data;
 
-  const result = await pool.query(
-    `INSERT INTO withdrawals (user_id, amount, account_type, account_number, account_name, status)
-     VALUES ($1, $2, $3, $4, $5, 'pending') RETURNING *`,
-    [req.userId, amount, accountType, accountNumber, accountName]
-  );
+  // Atomic: check balance, deduct, create withdrawal + transaction (mirrors /api/withdrawals)
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
 
-  // Notify
-  await db.insert(sellerNotificationsTable).values({
-    sellerId: req.userId!,
-    type: "withdrawal",
-    title: "Yêu cầu rút tiền đã gửi",
-    message: `Yêu cầu rút ${amount.toLocaleString("vi-VN")}đ đang chờ xử lý. Thời gian: 1-3 ngày làm việc.`,
-  }).catch(() => {});
+    const walletRes = await client.query(
+      "SELECT balance FROM wallets WHERE user_id = $1 FOR UPDATE",
+      [req.userId]
+    );
+    const balance = walletRes.rows[0] ? Number(walletRes.rows[0].balance) : 0;
 
-  res.status(201).json(result.rows[0]);
+    if (balance < amount) {
+      await client.query("ROLLBACK");
+      res.status(400).json({ message: "Số dư không đủ để thực hiện rút tiền" });
+      return;
+    }
+
+    const wRes = await client.query(
+      `INSERT INTO withdrawals (user_id, amount, account_type, account_number, account_name, status)
+       VALUES ($1, $2, $3, $4, $5, 'pending') RETURNING *`,
+      [req.userId, amount, accountType, accountNumber, accountName]
+    );
+    const withdrawal = wRes.rows[0];
+
+    await client.query(
+      `UPDATE wallets SET balance = balance - $1, total_withdrawn = total_withdrawn + $1
+       WHERE user_id = $2`,
+      [amount, req.userId]
+    );
+
+    await client.query(
+      `INSERT INTO transactions (user_id, type, amount, description, status, reference_id)
+       VALUES ($1, 'withdrawal', $2, $3, 'pending', $4)`,
+      [req.userId, amount, `Rút tiền về ${accountType}: ${accountNumber}`, String(withdrawal.id)]
+    );
+
+    await client.query("COMMIT");
+
+    // Notify (best-effort, outside transaction)
+    await db.insert(sellerNotificationsTable).values({
+      sellerId: req.userId!,
+      type: "withdrawal",
+      title: "Yêu cầu rút tiền đã gửi",
+      message: `Yêu cầu rút ${amount.toLocaleString("vi-VN")}đ đang chờ xử lý. Thời gian: 1-3 ngày làm việc.`,
+    }).catch(() => {});
+
+    res.status(201).json(withdrawal);
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => {});
+    req.log.error({ err }, "seller withdrawal failed");
+    res.status(500).json({ message: "Không thể tạo yêu cầu rút tiền" });
+  } finally {
+    client.release();
+  }
 });
 
 function formatLink(l: typeof sellerShopLinksTable.$inferSelect) {

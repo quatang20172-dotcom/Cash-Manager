@@ -103,7 +103,7 @@ export default function SellerNotifications() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
                       <p className={`text-sm font-semibold ${!n.read ? "text-gray-900" : "text-gray-700"}`}>{n.title}</p>
-                      <span className="text-[11px] text-gray-400 shrink-0 mt-0.5">{formatDate(n.created_at)}</span>
+                      <span className="text-[11px] text-gray-400 shrink-0 mt-0.5">{formatDate(n.createdAt || n.created_at)}</span>
                     </div>
                     <p className="text-sm text-gray-500 mt-0.5 leading-relaxed">{n.message}</p>
                   </div>
