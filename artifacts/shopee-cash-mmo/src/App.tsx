@@ -22,27 +22,25 @@ import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
 
-// Protected route wrapper
+// Protected route — redirects to login if not authenticated
 function ProtectedRoute({ component: Component, allowedRoles }: { component: any, allowedRoles?: string[] }) {
   const { isAuthenticated, isLoading, user } = useAuth();
-  
+
   if (isLoading) {
     return <div className="h-[100dvh] flex items-center justify-center"><Loader size="lg" /></div>;
   }
-  
+
   if (!isAuthenticated) {
     window.location.href = "/login";
     return null;
   }
-  
+
   if (allowedRoles && user && !allowedRoles.includes(user.role)) {
-    // If shopper tries to access seller pages, redirect to home
     if (user.role === "shopper") window.location.href = "/";
-    // If seller tries to access shopper pages, redirect to dashboard
     else if (user.role === "seller") window.location.href = "/seller";
     return null;
   }
-  
+
   return <Component />;
 }
 
@@ -51,21 +49,25 @@ function Router() {
     <Switch>
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
-      
+
       <Route path="/">
         <AppLayout>
           <Switch>
-            <Route path="/" component={() => <ProtectedRoute component={Home} allowedRoles={["shopper", "admin"]} />} />
-            <Route path="/deals/:id" component={() => <ProtectedRoute component={DealDetail} allowedRoles={["shopper", "admin"]} />} />
+            {/* Public routes — no auth required */}
+            <Route path="/" component={Home} />
+            <Route path="/deals/:id" component={DealDetail} />
+
+            {/* Protected shopper routes */}
+            <Route path="/affiliate" component={() => <ProtectedRoute component={Affiliate} allowedRoles={["shopper", "admin"]} />} />
             <Route path="/orders" component={() => <ProtectedRoute component={Orders} allowedRoles={["shopper", "admin"]} />} />
             <Route path="/wallet" component={() => <ProtectedRoute component={Wallet} allowedRoles={["shopper", "admin"]} />} />
             <Route path="/profile" component={() => <ProtectedRoute component={Profile} allowedRoles={["shopper", "admin"]} />} />
-            <Route path="/affiliate" component={() => <ProtectedRoute component={Affiliate} />} />
-            
+
+            {/* Protected seller routes */}
             <Route path="/seller" component={() => <ProtectedRoute component={SellerDashboard} allowedRoles={["seller", "admin"]} />} />
             <Route path="/seller/campaigns" component={() => <ProtectedRoute component={SellerCampaigns} allowedRoles={["seller", "admin"]} />} />
             <Route path="/seller/orders" component={() => <ProtectedRoute component={SellerOrders} allowedRoles={["seller", "admin"]} />} />
-            
+
             <Route component={NotFound} />
           </Switch>
         </AppLayout>
