@@ -25,7 +25,7 @@ export default function Login() {
           title: "Đăng nhập thành công",
           description: `Chào mừng trở lại, ${data.user.name}!`,
         });
-        setLocation(data.user.role === "seller" ? "/seller" : "/");
+        setLocation(data.user.role === "admin" ? "/admin" : data.user.role === "seller" ? "/seller" : "/");
       },
       onError: (error: any) => {
         toast({

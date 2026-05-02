@@ -34,7 +34,7 @@ A cashback platform connecting Vietnamese shoppers and sellers on Shopee.
 - `artifacts/shopee-cash-mmo` — React + Vite frontend on port 20230, routed via `/`
 
 ### Test Accounts
-- **Shopper**: `nguyen.van.a@gmail.com` / `password123`
+- **Admin**: `nguyen.van.a@gmail.com` / `password123` (id=1, role=admin)
 - **Shopper**: `tran.thi.b@gmail.com` / `password123`
 - **Seller**: `shopquality@gmail.com` / `password123`
 - **Seller**: `fashionhouse@gmail.com` / `password123`
@@ -50,6 +50,8 @@ A cashback platform connecting Vietnamese shoppers and sellers on Shopee.
 - `campaigns` — seller cashback campaigns with budget tracking
 - `seller_funds` — seller available fund balance
 - `affiliate_links` — user-created affiliate tracking links with click counting
+- `otp_sessions` — OTP session tokens for wallet/withdrawal auth (24h TTL)
+- `platform_settings` — key/value config store (commission rates, API keys, notification settings)
 
 ### API Routes (artifacts/api-server/src/routes/)
 - `/api/auth/*` — register, login, logout, me
@@ -60,6 +62,8 @@ A cashback platform connecting Vietnamese shoppers and sellers on Shopee.
 - `/api/withdrawals/*` — list, create withdrawal (auth required)
 - `/api/seller/*` — dashboard, campaigns CRUD, funds, orders (seller auth)
 - `/api/affiliate/*` — preview Shopee URL, create link, list links, redirect tracker
+- `/api/otp/*` — request/verify OTP for wallet operations (24h session token)
+- `/api/admin/*` — admin-only: dashboard stats, users CRUD, withdrawals approval, orders/links, platform settings (requires role=admin)
 
 ### Frontend Pages (artifacts/shopee-cash-mmo/src/pages/)
 - `/login`, `/register` — auth pages
@@ -72,6 +76,11 @@ A cashback platform connecting Vietnamese shoppers and sellers on Shopee.
 - `/seller` — seller dashboard with charts
 - `/seller/campaigns` — campaign management
 - `/seller/orders` — orders from campaigns
+- `/admin` — admin dashboard (KPI stats, revenue chart, recent activity)
+- `/admin/users` — user management with search, role filter, role edit modal
+- `/admin/withdrawals` — withdrawal approval/rejection with balance refund on reject
+- `/admin/orders` — orders table + affiliate links table (tab-based)
+- `/admin/settings` — platform settings grouped by category (commission/payment/affiliate/notification/general)
 
 ### Auth Pattern
 - Token-based: SHA-256 hash stored in DB, base64 encoded `userId:random` token

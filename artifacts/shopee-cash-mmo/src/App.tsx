@@ -19,6 +19,11 @@ import SellerCampaigns from "@/pages/seller-campaigns";
 import SellerOrders from "@/pages/seller-orders";
 import Affiliate from "@/pages/affiliate";
 import NotFound from "@/pages/not-found";
+import AdminDashboard from "@/pages/admin/dashboard";
+import AdminUsers from "@/pages/admin/users";
+import AdminWithdrawals from "@/pages/admin/withdrawals";
+import AdminOrders from "@/pages/admin/orders";
+import AdminSettings from "@/pages/admin/settings";
 
 const queryClient = new QueryClient();
 
@@ -48,6 +53,13 @@ function AppRoutes() {
       {/* Auth pages — no layout */}
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
+
+      {/* Admin pages — own full-screen layout (sidebar) */}
+      <Route path="/admin" component={AdminDashboard} />
+      <Route path="/admin/users" component={AdminUsers} />
+      <Route path="/admin/withdrawals" component={AdminWithdrawals} />
+      <Route path="/admin/orders" component={AdminOrders} />
+      <Route path="/admin/settings" component={AdminSettings} />
 
       {/* All other pages — inside AppLayout */}
       <Route>

@@ -1,6 +1,9 @@
-import { useGetMe, getGetMeQueryKey } from "@workspace/api-client-react";
+import { useGetMe, getGetMeQueryKey, setAuthTokenGetter } from "@workspace/api-client-react";
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
+
+// Configure the generated API client to always read the latest token from localStorage
+setAuthTokenGetter(() => localStorage.getItem("token"));
 
 export function useAuth() {
   const [token, setToken] = useState<string | null>(
