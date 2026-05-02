@@ -3,7 +3,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { Loader } from "@/components/ui/loader";
 import {
   LayoutDashboard, Users, CreditCard, ShoppingBag, Tag,
-  Settings, LogOut, ChevronRight, Shield, BarChart3
+  Settings, LogOut, ChevronRight, Shield, BarChart3, Bell
 } from "lucide-react";
 
 const NAV = [
@@ -12,6 +12,7 @@ const NAV = [
   { href: "/admin/withdrawals", label: "Thanh toán", icon: CreditCard },
   { href: "/admin/orders", label: "Đơn hàng & Link", icon: ShoppingBag },
   { href: "/admin/coupons", label: "Mã giảm giá", icon: Tag },
+  { href: "/admin/activity", label: "Thông báo ảo", icon: Bell },
   { href: "/admin/settings", label: "Cài đặt", icon: Settings },
 ];
 

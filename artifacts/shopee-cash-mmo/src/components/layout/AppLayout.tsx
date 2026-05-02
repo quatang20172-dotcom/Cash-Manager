@@ -1,9 +1,11 @@
 import { Navbar } from "./Navbar";
+import { ActivityTicker } from "@/components/ActivityTicker";
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-[100dvh] flex flex-col bg-muted/20">
       <Navbar />
+      <ActivityTicker />
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 py-8">
         {children}
       </main>

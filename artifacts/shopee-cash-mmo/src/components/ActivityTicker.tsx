@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface Activity {
   id: number;
@@ -8,91 +8,128 @@ interface Activity {
   emoji: string;
 }
 
-// Simulated Vietnamese activity pool for social proof
-const POOL_NAMES = [
+interface TickerSettings {
+  isEnabled: boolean;
+  minDelaySec: number;
+  maxDelaySec: number;
+  maxPerSession: number;
+}
+
+// Fallback pool when API is unavailable
+const FALLBACK_NAMES = [
   "Nguyễn V.A", "Trần T.B", "Lê M.C", "Phạm H.D", "Hoàng T.E",
   "Đặng Q.F", "Bùi T.G", "Đỗ N.H", "Ngô T.I", "Dương M.K",
-  "Võ T.L", "Phan H.M", "Lý T.N", "Trương Q.P", "Đinh T.Q",
-  "Vũ T.R", "Hà M.S", "Cao T.T", "Mai Q.U", "Tô T.V",
+  "Võ T.L", "Phan H.M", "Lý T.N", "Trương Q.P", "Vũ T.R",
 ];
-
-const POOL_SHOPS = [
+const FALLBACK_SHOPS = [
   "Shopee · Áo thun cotton", "Shopee · Son dưỡng môi", "Lazada · Tai nghe Bluetooth",
   "Shopee · Kem chống nắng SPF50", "TikTok · Váy hoa dáng dài",
   "Shopee · Sạc dự phòng 20000mAh", "Lazada · Giày thể thao nam",
-  "Shopee · Mặt nạ dưỡng da", "TikTok · Bình nước giữ nhiệt",
-  "Shopee · Đồng hồ thông minh",
 ];
+const FALLBACK_AMOUNTS = [9_800, 15_400, 22_000, 34_500, 45_000, 56_700, 78_000, 12_300];
 
-const CASHBACK_AMOUNTS = [9_800, 15_400, 22_000, 34_500, 45_000, 56_700, 78_000, 12_300, 28_000, 67_500];
-
-function formatVND(n: number) {
-  return n.toLocaleString("vi-VN") + "đ";
-}
-
-function randomItem<T>(arr: T[]): T {
-  return arr[Math.floor(Math.random() * arr.length)];
-}
-
-let _idCounter = 0;
-function generateActivity(): Activity {
-  const id = ++_idCounter;
+let _fallbackId = 1000;
+function fallbackActivity(): Activity {
+  const id = ++_fallbackId;
+  const name = FALLBACK_NAMES[Math.floor(Math.random() * FALLBACK_NAMES.length)];
   const roll = Math.random();
-  const name = randomItem(POOL_NAMES);
   if (roll < 0.45) {
-    return {
-      id, type: "link", emoji: "🔗",
-      message: `${name} vừa tạo link hoàn tiền`,
-      sub: randomItem(POOL_SHOPS),
-    };
+    return { id, type: "link", emoji: "🔗", message: `${name} vừa tạo link hoàn tiền`, sub: FALLBACK_SHOPS[Math.floor(Math.random() * FALLBACK_SHOPS.length)] };
   } else if (roll < 0.85) {
-    const amt = randomItem(CASHBACK_AMOUNTS);
-    return {
-      id, type: "cashback", emoji: "💰",
-      message: `${name} vừa nhận +${formatVND(amt)}`,
-      sub: "Tiền hoàn tiền về ví",
-    };
+    const amt = FALLBACK_AMOUNTS[Math.floor(Math.random() * FALLBACK_AMOUNTS.length)];
+    return { id, type: "cashback", emoji: "💰", message: `${name} vừa nhận +${amt.toLocaleString("vi-VN")}đ`, sub: "Tiền hoàn tiền về ví" };
   } else {
-    const amt = [50_000, 100_000, 200_000, 500_000][Math.floor(Math.random() * 4)];
-    return {
-      id, type: "withdraw", emoji: "🏦",
-      message: `${name} vừa rút ${formatVND(amt)}`,
-      sub: "Chuyển về MoMo / Ngân hàng",
-    };
+    const amts = [50_000, 100_000, 200_000, 500_000];
+    const amt = amts[Math.floor(Math.random() * amts.length)];
+    return { id, type: "withdraw", emoji: "🏦", message: `${name} vừa rút ${amt.toLocaleString("vi-VN")}đ`, sub: "Chuyển về MoMo / Ngân hàng" };
   }
 }
+
+const COLOR_MAP = {
+  link: "border-l-orange-400",
+  cashback: "border-l-green-400",
+  withdraw: "border-l-blue-400",
+};
 
 export function ActivityTicker() {
   const [visible, setVisible] = useState<Activity | null>(null);
   const [showing, setShowing] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const countRef = useRef(0);
+  const settingsRef = useRef<TickerSettings>({ isEnabled: true, minDelaySec: 8, maxDelaySec: 30, maxPerSession: 15 });
+  const stoppedRef = useRef(false);
 
-  const showNext = () => {
-    const act = generateActivity();
+  const clearTimer = () => {
+    if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; }
+  };
+
+  const scheduleNext = () => {
+    const s = settingsRef.current;
+    const minMs = s.minDelaySec * 1000;
+    const maxMs = s.maxDelaySec * 1000;
+    const delay = 1500 + minMs + Math.random() * (maxMs - minMs);
+    timerRef.current = setTimeout(showNext, delay);
+  };
+
+  const showNext = async () => {
+    if (stoppedRef.current) return;
+    const s = settingsRef.current;
+    if (!s.isEnabled) return;
+    if (s.maxPerSession > 0 && countRef.current >= s.maxPerSession) return;
+
+    let act: Activity | null = null;
+    try {
+      const res = await fetch("/api/activity/next");
+      if (res.status === 204) {
+        // Disabled or outside active hours — try again later
+        timerRef.current = setTimeout(showNext, 60_000);
+        return;
+      }
+      if (res.ok) {
+        const data = await res.json();
+        act = { id: data.id, type: data.type, message: data.message, emoji: data.emoji };
+      }
+    } catch {
+      // Network error — fallback
+    }
+
+    if (!act) act = fallbackActivity();
+
+    countRef.current++;
     setVisible(act);
     setShowing(true);
 
-    // Hide after 4s
     timerRef.current = setTimeout(() => {
       setShowing(false);
-      // Schedule next after 1.5s (transition out) + random delay
-      timerRef.current = setTimeout(showNext, 1500 + Math.random() * 3500);
+      if (!stoppedRef.current && (s.maxPerSession <= 0 || countRef.current < s.maxPerSession)) {
+        scheduleNext();
+      }
     }, 4000);
   };
 
   useEffect(() => {
-    // First show after 2s
-    timerRef.current = setTimeout(showNext, 2000);
-    return () => { if (timerRef.current) clearTimeout(timerRef.current); };
+    stoppedRef.current = false;
+
+    // Fetch settings, then start ticker
+    fetch("/api/activity/settings")
+      .then(r => r.ok ? r.json() : null)
+      .then((data: TickerSettings | null) => {
+        if (data) settingsRef.current = data;
+        if (settingsRef.current.isEnabled) {
+          timerRef.current = setTimeout(showNext, 2500);
+        }
+      })
+      .catch(() => {
+        timerRef.current = setTimeout(showNext, 2500);
+      });
+
+    return () => {
+      stoppedRef.current = true;
+      clearTimer();
+    };
   }, []);
 
   if (!visible) return null;
-
-  const colorMap = {
-    link: "border-l-orange-400",
-    cashback: "border-l-green-400",
-    withdraw: "border-l-blue-400",
-  };
 
   return (
     <div
@@ -100,14 +137,21 @@ export function ActivityTicker() {
         showing ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4 pointer-events-none"
       }`}
     >
-      <div className={`bg-white rounded-xl shadow-lg border border-gray-100 border-l-4 ${colorMap[visible.type]} px-4 py-3 flex items-start gap-3`}>
+      <div className={`bg-white rounded-xl shadow-lg border border-gray-100 border-l-4 ${COLOR_MAP[visible.type]} px-4 py-3 flex items-start gap-3`}>
         <span className="text-xl leading-none mt-0.5">{visible.emoji}</span>
         <div className="min-w-0">
           <p className="text-sm font-semibold text-gray-800 leading-snug">{visible.message}</p>
           {visible.sub && (
             <p className="text-xs text-gray-400 mt-0.5 truncate">{visible.sub}</p>
           )}
+          <p className="text-[10px] text-gray-300 mt-1">vừa xong</p>
         </div>
+        <button
+          onClick={() => setShowing(false)}
+          className="text-gray-300 hover:text-gray-500 transition-colors shrink-0 mt-0.5"
+        >
+          ×
+        </button>
       </div>
     </div>
   );
