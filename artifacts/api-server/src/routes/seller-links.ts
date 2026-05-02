@@ -158,6 +158,84 @@ router.delete("/:id", requireAuth, requireSeller, async (req: AuthRequest, res: 
   res.json({ message: "Đã xóa link" });
 });
 
+// Bulk create links (up to 50 URLs)
+router.post("/bulk", requireAuth, requireSeller, async (req: AuthRequest, res: Response) => {
+  const Body = z.object({ urls: z.array(z.string().url()).min(1).max(50) });
+  const parsed = Body.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ message: "Cần mảng 1-50 URL hợp lệ", errors: parsed.error.issues });
+    return;
+  }
+
+  let created = 0;
+  let failed = 0;
+  const results = [];
+
+  for (const url of parsed.data.urls) {
+    const platform = detectPlatformFromUrl(url);
+    if (!platform || !isAllowedProductUrl(url, platform)) { failed++; continue; }
+
+    let shortCode = makeShortCode();
+    for (let i = 0; i < 5; i++) {
+      const ex = await db.select({ id: sellerShopLinksTable.id }).from(sellerShopLinksTable)
+        .where(eq(sellerShopLinksTable.shortCode, shortCode)).limit(1);
+      if (ex.length === 0) break;
+      shortCode = makeShortCode();
+    }
+
+    try {
+      const hostParts = new URL(url).pathname.split("/").filter(Boolean);
+      const autoTitle = hostParts[hostParts.length - 1]?.replace(/[-_]/g, " ").slice(0, 60) || `Sản phẩm ${platform}`;
+      const [link] = await db.insert(sellerShopLinksTable).values({
+        sellerId: req.userId!,
+        productTitle: autoTitle,
+        productUrl: url,
+        productImageUrl: null,
+        platform,
+        cashbackPercent: String(PLATFORM_DEFAULTS[platform]),
+        shortCode,
+      }).returning();
+      results.push(formatLink(link));
+      created++;
+    } catch { failed++; }
+  }
+
+  res.status(201).json({ created, failed, links: results });
+});
+
+// Export seller links as CSV
+router.get("/export", requireAuth, requireSeller, async (req: AuthRequest, res: Response) => {
+  const links = await db.select().from(sellerShopLinksTable)
+    .where(and(eq(sellerShopLinksTable.sellerId, req.userId!), sql`status != 'deleted'`))
+    .orderBy(desc(sellerShopLinksTable.createdAt));
+
+  const origin = `${req.protocol}://${req.get("host")}`;
+  const baseApiPath = "/api/seller-links/r/";
+
+  const escape = (v: string) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+
+  const rows = links.map(l => [
+    escape(String(l.id)),
+    escape(l.productTitle),
+    escape(l.platform),
+    escape(l.productUrl),
+    escape(`${origin}${baseApiPath}${l.shortCode}`),
+    escape(String(l.cashbackPercent)),
+    escape(String(l.clickCount)),
+    escape(String(l.orderCount)),
+    escape(String(Number(l.revenue))),
+    escape(l.status),
+    escape(l.createdAt.toISOString()),
+  ].join(","));
+
+  const header = "ID,Tên sản phẩm,Sàn,URL sản phẩm,Link rút gọn,Hoa hồng (%),Lượt click,Đơn hàng,Doanh thu (VND),Trạng thái,Ngày tạo";
+  const csv = [header, ...rows].join("\n");
+
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader("Content-Disposition", `attachment; filename="seller-links-${Date.now()}.csv"`);
+  res.send("\uFEFF" + csv); // BOM for Excel Vietnamese support
+});
+
 // Preview product info from URL — auto-detects platform & returns commission rate
 router.get("/preview", requireAuth, requireSeller, async (req: AuthRequest, res: Response) => {
   const url = String(req.query.url || "");

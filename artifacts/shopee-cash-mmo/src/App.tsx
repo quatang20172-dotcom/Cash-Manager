@@ -46,6 +46,7 @@ import RewardsPage from "@/pages/rewards";
 import UserSecurity from "@/pages/account/security";
 import SellerTools from "@/pages/seller/tools";
 import SellerLinks from "@/pages/seller/links";
+import SellerContent from "@/pages/seller/content";
 import SellerAnalytics from "@/pages/seller/analytics";
 import SellerWithdrawals from "@/pages/seller/withdrawals";
 import SellerNotifications from "@/pages/seller/notifications";
@@ -130,6 +131,7 @@ function AppRoutes() {
             <Route path="/seller/orders" component={() => <ProtectedRoute component={SellerOrders} allowedRoles={["seller", "admin"]} />} />
             <Route path="/seller/tools" component={() => <ProtectedRoute component={SellerTools} allowedRoles={["seller", "admin"]} />} />
             <Route path="/seller/links" component={() => <ProtectedRoute component={SellerLinks} allowedRoles={["seller", "admin"]} />} />
+            <Route path="/seller/content" component={() => <ProtectedRoute component={SellerContent} allowedRoles={["seller", "admin"]} />} />
             <Route path="/seller/analytics" component={() => <ProtectedRoute component={SellerAnalytics} allowedRoles={["seller", "admin"]} />} />
             <Route path="/seller/withdrawals" component={() => <ProtectedRoute component={SellerWithdrawals} allowedRoles={["seller", "admin"]} />} />
             <Route path="/seller/notifications" component={() => <ProtectedRoute component={SellerNotifications} allowedRoles={["seller", "admin"]} />} />

@@ -3,7 +3,7 @@ import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { usersTable } from "./users";
 
-export const campaignStatusEnum = pgEnum("campaign_status", ["active", "paused", "ended", "draft"]);
+export const campaignStatusEnum = pgEnum("campaign_status", ["active", "paused", "ended", "draft", "scheduled"]);
 
 export const campaignsTable = pgTable("campaigns", {
   id: serial("id").primaryKey(),

@@ -2,9 +2,38 @@ import { Router } from "express";
 import { db, campaignsTable, ordersTable, sellerFundsTable, dealsTable } from "@workspace/db";
 import { eq, and, sql, desc } from "drizzle-orm";
 import { requireAuth, requireSeller, AuthRequest } from "../middlewares/auth";
-import { CreateCampaignBody, UpdateCampaignBody, AddSellerFundsBody, ListSellerOrdersQueryParams } from "@workspace/api-zod";
+import { AddSellerFundsBody, ListSellerOrdersQueryParams } from "@workspace/api-zod";
+import { z } from "zod";
 
 const router = Router();
+
+const CreateCampaignBody = z.object({
+  productTitle: z.string().min(1),
+  productImageUrl: z.string().url().optional(),
+  productUrl: z.string().url(),
+  category: z.string().min(1),
+  originalPrice: z.number().positive(),
+  cashbackPercent: z.number().min(1).max(80),
+  budget: z.number().positive(),
+  startDate: z.coerce.date().optional(),
+  endDate: z.coerce.date().optional(),
+});
+
+const UpdateCampaignBody = z.object({
+  cashbackPercent: z.number().min(1).max(80).optional(),
+  budget: z.number().positive().optional(),
+  status: z.enum(["active", "paused", "ended"]).optional(),
+  startDate: z.coerce.date().optional(),
+  endDate: z.coerce.date().optional(),
+});
+
+function computeEffectiveStatus(c: { status: string; startDate: Date | null; endDate: Date | null }): string {
+  const now = new Date();
+  if (c.status === "paused" || c.status === "ended") return c.status;
+  if (c.endDate && c.endDate < now) return "ended";
+  if (c.startDate && c.startDate > now) return "scheduled";
+  return "active";
+}
 
 router.get("/dashboard", requireAuth, requireSeller, async (req: AuthRequest, res) => {
   const sellerId = req.userId!;
@@ -89,9 +118,9 @@ router.post("/campaigns", requireAuth, requireSeller, async (req: AuthRequest, r
     return;
   }
 
-  const { productTitle, productImageUrl, productUrl, category, originalPrice, cashbackPercent, budget, endDate } = parsed.data;
+  const { productTitle, productImageUrl, productUrl, category, originalPrice, cashbackPercent, budget, startDate, endDate } = parsed.data;
 
-  const [deal] = await db.insert(dealsTable).values({
+  await db.insert(dealsTable).values({
     sellerId: req.userId!,
     title: productTitle,
     imageUrl: productImageUrl,
@@ -103,6 +132,10 @@ router.post("/campaigns", requireAuth, requireSeller, async (req: AuthRequest, r
     isTrending: false,
   }).returning();
 
+  const now = new Date();
+  const effectiveStart = startDate || now;
+  const initialStatus = startDate && startDate > now ? "scheduled" : "active";
+
   const [campaign] = await db.insert(campaignsTable).values({
     sellerId: req.userId!,
     productTitle,
@@ -112,8 +145,9 @@ router.post("/campaigns", requireAuth, requireSeller, async (req: AuthRequest, r
     originalPrice: String(originalPrice),
     cashbackPercent: String(cashbackPercent),
     budget: String(budget),
-    endDate: endDate ? new Date(endDate) : undefined,
-    status: "active",
+    startDate: effectiveStart,
+    endDate: endDate || undefined,
+    status: initialStatus as any,
   }).returning();
 
   res.status(201).json(formatCampaign(campaign));
@@ -145,7 +179,8 @@ router.put("/campaigns/:id", requireAuth, requireSeller, async (req: AuthRequest
   if (parsed.data.cashbackPercent !== undefined) updates.cashbackPercent = String(parsed.data.cashbackPercent);
   if (parsed.data.budget !== undefined) updates.budget = String(parsed.data.budget);
   if (parsed.data.status !== undefined) updates.status = parsed.data.status as "active" | "paused" | "ended";
-  if (parsed.data.endDate !== undefined) updates.endDate = new Date(parsed.data.endDate);
+  if (parsed.data.startDate !== undefined) updates.startDate = parsed.data.startDate;
+  if (parsed.data.endDate !== undefined) updates.endDate = parsed.data.endDate;
 
   const [updated] = await db.update(campaignsTable).set(updates)
     .where(eq(campaignsTable.id, id)).returning();
@@ -244,6 +279,11 @@ router.get("/orders", requireAuth, requireSeller, async (req: AuthRequest, res) 
 });
 
 function formatCampaign(c: typeof campaignsTable.$inferSelect) {
+  const effectiveStatus = computeEffectiveStatus({
+    status: c.status,
+    startDate: c.startDate,
+    endDate: c.endDate,
+  });
   return {
     id: c.id,
     sellerId: c.sellerId,
@@ -256,7 +296,7 @@ function formatCampaign(c: typeof campaignsTable.$inferSelect) {
     budget: Number(c.budget),
     spent: Number(c.spent),
     totalOrders: c.totalOrders,
-    status: c.status,
+    status: effectiveStatus,
     startDate: c.startDate,
     endDate: c.endDate,
     createdAt: c.createdAt,

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
@@ -7,10 +7,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Loader } from "@/components/ui/loader";
+import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, MoreVertical, Copy, ExternalLink, Play, Pause, Trash2, Link2, MousePointerClick, ShoppingBag, QrCode, TrendingUp, Sparkles, Wallet } from "lucide-react";
+import { Plus, MoreVertical, Copy, ExternalLink, Play, Pause, Trash2, Link2, MousePointerClick, ShoppingBag, QrCode, TrendingUp, Sparkles, Wallet, Download, FileDown, Layers } from "lucide-react";
+import { QRCodeCanvas } from "qrcode.react";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 function getToken() { return localStorage.getItem("token"); }
@@ -56,6 +58,109 @@ function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) 
       <Copy className="w-3.5 h-3.5" />
       {copied ? "Đã copy!" : label}
     </button>
+  );
+}
+
+function QrDialog({ link, shortUrl }: { link: ShopLink; shortUrl: string }) {
+  const canvasId = `qr-canvas-${link.id}`;
+
+  const downloadQr = () => {
+    const canvas = document.getElementById(canvasId) as HTMLCanvasElement;
+    if (!canvas) return;
+    const url = canvas.toDataURL("image/png");
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `qr-${link.shortCode}.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  };
+
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <button className="flex items-center gap-1 text-xs text-gray-500 hover:text-orange-600 transition-colors">
+          <QrCode className="w-3.5 h-3.5" /> QR
+        </button>
+      </DialogTrigger>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle>QR Code Link</DialogTitle>
+          <DialogDescription className="text-xs line-clamp-1">{link.productTitle}</DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-col items-center gap-4 py-2">
+          <div className="p-4 bg-white rounded-2xl border border-gray-100 shadow-inner">
+            <QRCodeCanvas id={canvasId} value={shortUrl} size={200} includeMargin />
+          </div>
+          <p className="text-xs text-gray-400 font-mono break-all text-center px-2">{shortUrl}</p>
+          <div className="flex gap-2 w-full">
+            <CopyButton text={shortUrl} label="Copy link" />
+            <Button onClick={downloadQr} size="sm" className="ml-auto bg-orange-500 hover:bg-orange-600">
+              <Download className="w-3.5 h-3.5 mr-1.5" /> Tải PNG
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function BulkLinkDialog({ onCreated }: { onCreated: () => void }) {
+  const { toast } = useToast();
+  const [open, setOpen] = useState(false);
+  const [urls, setUrls] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const submit = async () => {
+    const lines = urls.split("\n").map(l => l.trim()).filter(Boolean);
+    if (lines.length === 0) { toast({ title: "Vui lòng nhập ít nhất 1 URL", variant: "destructive" }); return; }
+    if (lines.length > 50) { toast({ title: "Tối đa 50 URL mỗi lần", variant: "destructive" }); return; }
+    setLoading(true);
+    try {
+      const res = await apiFetch("/bulk", { method: "POST", body: JSON.stringify({ urls: lines }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Lỗi");
+      toast({ title: `Đã tạo ${data.created} link thành công!`, description: data.failed > 0 ? `${data.failed} URL không hợp lệ đã bị bỏ qua` : undefined });
+      setOpen(false);
+      setUrls("");
+      onCreated();
+    } catch (e: any) {
+      toast({ title: "Lỗi", description: e.message, variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline" className="border-orange-200 text-orange-700 hover:bg-orange-50">
+          <Layers className="w-4 h-4 mr-2" /> Thêm hàng loạt
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Tạo link hàng loạt</DialogTitle>
+          <DialogDescription>Dán nhiều URL sản phẩm (mỗi dòng 1 URL, tối đa 50). Hệ thống tự nhận diện sàn và đặt tên tự động.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3 py-2">
+          <Textarea
+            value={urls}
+            onChange={e => setUrls(e.target.value)}
+            placeholder={"https://shopee.vn/san-pham-1\nhttps://lazada.vn/san-pham-2\nhttps://tiktok.com/san-pham-3"}
+            rows={8}
+            className="font-mono text-xs"
+          />
+          <p className="text-xs text-gray-400">{urls.split("\n").filter(l => l.trim()).length} / 50 URL</p>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setOpen(false)}>Hủy</Button>
+          <Button disabled={loading} onClick={submit} className="bg-orange-500 hover:bg-orange-600">
+            {loading ? "Đang tạo..." : "Tạo tất cả link"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -212,7 +317,6 @@ function LinkCard({ link, shortUrl, onUpdate, onDelete }: { link: ShopLink; shor
   return (
     <Card className={`overflow-hidden transition-all ${link.status === "paused" ? "opacity-60" : ""}`}>
       <CardContent className="p-0">
-        {/* Product image + info */}
         <div className="flex gap-3 p-4 border-b border-gray-50">
           {link.productImageUrl ? (
             <img src={link.productImageUrl} alt={link.productTitle} className="w-16 h-16 rounded-xl object-cover shrink-0 bg-gray-50" />
@@ -251,7 +355,6 @@ function LinkCard({ link, shortUrl, onUpdate, onDelete }: { link: ShopLink; shor
           </div>
         </div>
 
-        {/* Stats */}
         <div className="grid grid-cols-4 divide-x border-b border-gray-50">
           {[
             { icon: MousePointerClick, label: "Clicks", value: link.clickCount.toLocaleString("vi-VN") },
@@ -267,14 +370,14 @@ function LinkCard({ link, shortUrl, onUpdate, onDelete }: { link: ShopLink; shor
           ))}
         </div>
 
-        {/* Short URL + copy */}
         <div className="flex items-center justify-between px-4 py-3 gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
             <Link2 className="w-3.5 h-3.5 text-orange-400 shrink-0" />
             <span className="text-xs text-gray-500 font-mono truncate">{shortUrl}</span>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <CopyButton text={shortUrl} label="Copy link" />
+          <div className="flex items-center gap-3 shrink-0">
+            <QrDialog link={link} shortUrl={shortUrl} />
+            <CopyButton text={shortUrl} label="Copy" />
           </div>
         </div>
       </CardContent>
@@ -284,9 +387,11 @@ function LinkCard({ link, shortUrl, onUpdate, onDelete }: { link: ShopLink; shor
 
 export default function SellerLinks() {
   const { user } = useAuth();
+  const { toast } = useToast();
   const [links, setLinks] = useState<ShopLink[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"all" | "active" | "paused">("all");
+  const [exporting, setExporting] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -300,6 +405,30 @@ export default function SellerLinks() {
 
   useEffect(() => { load(); }, []);
 
+  const exportCsv = async () => {
+    setExporting(true);
+    try {
+      const t = getToken();
+      const res = await fetch(`${BASE}/api/seller-links/export`, {
+        headers: { Authorization: `Bearer ${t}` },
+      });
+      if (!res.ok) throw new Error("Không thể xuất CSV");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `seller-links-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (e: any) {
+      toast({ title: "Lỗi xuất CSV", description: e.message, variant: "destructive" });
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const filtered = filter === "all" ? links : links.filter(l => l.status === filter);
   const totalClicks = links.reduce((s, l) => s + l.clickCount, 0);
   const totalOrders = links.reduce((s, l) => s + l.orderCount, 0);
@@ -309,16 +438,24 @@ export default function SellerLinks() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 pb-12">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-black text-gray-900">Link Affiliate Shop</h1>
           <p className="text-sm text-gray-500 mt-1">Tạo link cho chính sản phẩm shop bạn — vừa bán vừa nhận hoa hồng theo từng đơn, tối ưu chi phí marketing</p>
         </div>
-        <CreateLinkDialog onCreated={load} />
+        <div className="flex gap-2 flex-wrap">
+          {links.length > 0 && (
+            <>
+              <Button variant="outline" size="sm" onClick={exportCsv} disabled={exporting} className="text-gray-600">
+                <FileDown className="w-4 h-4 mr-1.5" /> {exporting ? "Đang xuất..." : "Xuất CSV"}
+              </Button>
+              <BulkLinkDialog onCreated={load} />
+            </>
+          )}
+          <CreateLinkDialog onCreated={load} />
+        </div>
       </div>
 
-      {/* Value prop banner */}
       {links.length === 0 && (
         <div className="bg-gradient-to-r from-orange-50 to-amber-50 border border-orange-100 rounded-2xl p-5">
           <div className="flex items-start gap-3">
@@ -336,7 +473,6 @@ export default function SellerLinks() {
         </div>
       )}
 
-      {/* Stats bar */}
       {links.length > 0 && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
@@ -353,7 +489,6 @@ export default function SellerLinks() {
         </div>
       )}
 
-      {/* Filter tabs */}
       {links.length > 0 && (
         <div className="flex gap-2">
           {(["all", "active", "paused"] as const).map(f => (
@@ -365,7 +500,6 @@ export default function SellerLinks() {
         </div>
       )}
 
-      {/* Link grid */}
       {loading ? (
         <div className="flex justify-center py-20"><Loader size="lg" /></div>
       ) : links.length === 0 ? (
@@ -375,7 +509,10 @@ export default function SellerLinks() {
           </div>
           <h3 className="text-lg font-bold text-gray-700 mb-2">Chưa có link nào</h3>
           <p className="text-sm text-gray-400 mb-6 max-w-sm mx-auto">Dán URL sản phẩm shop bạn để tạo link affiliate đầu tiên. Mỗi đơn qua link, bạn nhận ngay hoa hồng.</p>
-          <CreateLinkDialog onCreated={load} />
+          <div className="flex flex-col sm:flex-row gap-3 justify-center">
+            <CreateLinkDialog onCreated={load} />
+            <BulkLinkDialog onCreated={load} />
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -385,7 +522,6 @@ export default function SellerLinks() {
         </div>
       )}
 
-      {/* Public shop link */}
       {links.length > 0 && user?.referralCode && (
         <div className="bg-gradient-to-r from-orange-500 to-orange-600 rounded-2xl p-5 text-white">
           <div className="flex items-start justify-between gap-4">
