@@ -25,6 +25,7 @@ import AdminUsers from "@/pages/admin/users";
 import AdminWithdrawals from "@/pages/admin/withdrawals";
 import AdminOrders from "@/pages/admin/orders";
 import AdminSettings from "@/pages/admin/settings";
+import AdminCoupons from "@/pages/admin/coupons";
 
 const queryClient = new QueryClient();
 
@@ -61,6 +62,7 @@ function AppRoutes() {
       <Route path="/admin/withdrawals" component={AdminWithdrawals} />
       <Route path="/admin/orders" component={AdminOrders} />
       <Route path="/admin/settings" component={AdminSettings} />
+      <Route path="/admin/coupons" component={AdminCoupons} />
 
       {/* All other pages — inside AppLayout */}
       <Route>

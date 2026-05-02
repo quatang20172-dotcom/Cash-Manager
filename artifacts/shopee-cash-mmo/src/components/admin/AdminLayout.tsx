@@ -2,8 +2,8 @@ import { useLocation, Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { Loader } from "@/components/ui/loader";
 import {
-  LayoutDashboard, Users, CreditCard, ShoppingBag, Link2,
-  Settings, LogOut, ChevronRight, Shield, Bell, BarChart3
+  LayoutDashboard, Users, CreditCard, ShoppingBag, Tag,
+  Settings, LogOut, ChevronRight, Shield, BarChart3
 } from "lucide-react";
 
 const NAV = [
@@ -11,6 +11,7 @@ const NAV = [
   { href: "/admin/users", label: "Người dùng", icon: Users },
   { href: "/admin/withdrawals", label: "Thanh toán", icon: CreditCard },
   { href: "/admin/orders", label: "Đơn hàng & Link", icon: ShoppingBag },
+  { href: "/admin/coupons", label: "Mã giảm giá", icon: Tag },
   { href: "/admin/settings", label: "Cài đặt", icon: Settings },
 ];
 

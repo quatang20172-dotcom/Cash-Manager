@@ -2,7 +2,7 @@ import { Router } from "express";
 import { db, couponsTable, affiliateLinksTable, usersTable } from "@workspace/db";
 import { eq, desc, and, sql } from "drizzle-orm";
 import { randomBytes } from "crypto";
-import { optionalAuth, AuthRequest } from "../middlewares/auth";
+import { optionalAuth, requireAuth, AuthRequest } from "../middlewares/auth";
 import { logger } from "../lib/logger";
 
 const router = Router();
@@ -134,6 +134,106 @@ router.post("/:id/link", optionalAuth, async (req: AuthRequest, res) => {
     platform: coupon.platform,
     cashbackPercent: Number(coupon.cashbackPercent),
   });
+});
+
+// ─── Admin routes (require admin role) ────────────────────────────────────────
+
+// GET /api/coupons/admin/all — all coupons for admin (incl. inactive)
+router.get("/admin/all", requireAuth, async (req: AuthRequest, res) => {
+  if (req.userRole !== "admin") { res.status(403).json({ message: "Forbidden" }); return; }
+  try {
+    const coupons = await db.select().from(couponsTable).orderBy(desc(couponsTable.createdAt));
+    res.json(coupons);
+  } catch (err) {
+    logger.error({ err }, "Failed to list admin coupons");
+    res.status(500).json({ message: "Lỗi máy chủ" });
+  }
+});
+
+// POST /api/coupons/admin — create coupon
+router.post("/admin", requireAuth, async (req: AuthRequest, res) => {
+  if (req.userRole !== "admin") { res.status(403).json({ message: "Forbidden" }); return; }
+  try {
+    const body = req.body;
+    const [created] = await db.insert(couponsTable).values({
+      code: body.code,
+      title: body.title,
+      description: body.description ?? null,
+      shopName: body.shopName,
+      platform: body.platform ?? "shopee",
+      discountType: body.discountType ?? "percent",
+      discountValue: String(body.discountValue),
+      minOrderValue: body.minOrderValue ? String(body.minOrderValue) : null,
+      maxDiscount: body.maxDiscount ? String(body.maxDiscount) : null,
+      shopeeUrl: body.shopeeUrl,
+      productTitle: body.productTitle ?? null,
+      productImage: body.productImage ?? null,
+      productPrice: body.productPrice ? String(body.productPrice) : null,
+      originalPrice: body.originalPrice ? String(body.originalPrice) : null,
+      cashbackPercent: String(body.cashbackPercent ?? 12),
+      maxUses: body.maxUses ? Number(body.maxUses) : null,
+      expiresAt: body.expiresAt ? new Date(body.expiresAt) : null,
+      isActive: body.isActive !== false,
+      isFeatured: body.isFeatured === true,
+      category: body.category ?? null,
+    }).returning();
+    res.status(201).json(created);
+  } catch (err: any) {
+    if (err?.code === "23505") { res.status(400).json({ message: "Mã code đã tồn tại" }); return; }
+    logger.error({ err }, "Failed to create coupon");
+    res.status(500).json({ message: "Lỗi máy chủ" });
+  }
+});
+
+// PUT /api/coupons/admin/:id — update coupon
+router.put("/admin/:id", requireAuth, async (req: AuthRequest, res) => {
+  if (req.userRole !== "admin") { res.status(403).json({ message: "Forbidden" }); return; }
+  const id = parseInt(req.params.id, 10);
+  try {
+    const body = req.body;
+    const updates: Record<string, any> = {};
+    if (body.code !== undefined) updates.code = body.code;
+    if (body.title !== undefined) updates.title = body.title;
+    if (body.description !== undefined) updates.description = body.description;
+    if (body.shopName !== undefined) updates.shopName = body.shopName;
+    if (body.platform !== undefined) updates.platform = body.platform;
+    if (body.discountType !== undefined) updates.discountType = body.discountType;
+    if (body.discountValue !== undefined) updates.discountValue = String(body.discountValue);
+    if (body.minOrderValue !== undefined) updates.minOrderValue = body.minOrderValue ? String(body.minOrderValue) : null;
+    if (body.maxDiscount !== undefined) updates.maxDiscount = body.maxDiscount ? String(body.maxDiscount) : null;
+    if (body.shopeeUrl !== undefined) updates.shopeeUrl = body.shopeeUrl;
+    if (body.productTitle !== undefined) updates.productTitle = body.productTitle;
+    if (body.productImage !== undefined) updates.productImage = body.productImage;
+    if (body.productPrice !== undefined) updates.productPrice = body.productPrice ? String(body.productPrice) : null;
+    if (body.originalPrice !== undefined) updates.originalPrice = body.originalPrice ? String(body.originalPrice) : null;
+    if (body.cashbackPercent !== undefined) updates.cashbackPercent = String(body.cashbackPercent);
+    if (body.maxUses !== undefined) updates.maxUses = body.maxUses ? Number(body.maxUses) : null;
+    if (body.expiresAt !== undefined) updates.expiresAt = body.expiresAt ? new Date(body.expiresAt) : null;
+    if (body.isActive !== undefined) updates.isActive = body.isActive;
+    if (body.isFeatured !== undefined) updates.isFeatured = body.isFeatured;
+    if (body.category !== undefined) updates.category = body.category;
+
+    const [updated] = await db.update(couponsTable).set(updates).where(eq(couponsTable.id, id)).returning();
+    if (!updated) { res.status(404).json({ message: "Không tìm thấy" }); return; }
+    res.json(updated);
+  } catch (err: any) {
+    if (err?.code === "23505") { res.status(400).json({ message: "Mã code đã tồn tại" }); return; }
+    logger.error({ err }, "Failed to update coupon");
+    res.status(500).json({ message: "Lỗi máy chủ" });
+  }
+});
+
+// DELETE /api/coupons/admin/:id — delete coupon
+router.delete("/admin/:id", requireAuth, async (req: AuthRequest, res) => {
+  if (req.userRole !== "admin") { res.status(403).json({ message: "Forbidden" }); return; }
+  const id = parseInt(req.params.id, 10);
+  try {
+    await db.delete(couponsTable).where(eq(couponsTable.id, id));
+    res.json({ ok: true });
+  } catch (err) {
+    logger.error({ err }, "Failed to delete coupon");
+    res.status(500).json({ message: "Lỗi máy chủ" });
+  }
 });
 
 export default router;
