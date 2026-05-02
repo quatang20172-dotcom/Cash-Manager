@@ -13,6 +13,8 @@ export const commissionTiersTable = pgTable("commission_tiers", {
   endUserPercent: numeric("end_user_percent", { precision: 5, scale: 2 }).notNull().default("0"),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 }, (t) => ({
+  // total_percent = informational reference rate from platform (e.g. Shopee ~12%); not validated against shares.
+  // The 4 *_percent columns are SHARES of the actual commission received from a sale and MUST sum to 100.
   rangeChk: check("commission_tiers_range_chk", sql`
     ${t.totalPercent} >= 0 AND ${t.totalPercent} <= 100 AND
     ${t.systemPercent} >= 0 AND ${t.systemPercent} <= 100 AND
@@ -21,7 +23,7 @@ export const commissionTiersTable = pgTable("commission_tiers", {
     ${t.endUserPercent} >= 0 AND ${t.endUserPercent} <= 100
   `),
   sumChk: check("commission_tiers_sum_chk", sql`
-    ABS((${t.systemPercent} + ${t.refL1Percent} + ${t.refL2Percent} + ${t.endUserPercent}) - ${t.totalPercent}) <= 0.01
+    ABS((${t.systemPercent} + ${t.refL1Percent} + ${t.refL2Percent} + ${t.endUserPercent}) - 100) <= 0.01
   `),
 }));
 

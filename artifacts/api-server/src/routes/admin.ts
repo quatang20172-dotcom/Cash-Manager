@@ -340,18 +340,21 @@ router.patch("/settings", async (req: AuthRequest, res) => {
 });
 
 // ── Commission tiers ─────────────────────────────────────────────────────────
+// Each row is a SHARE-BASED split (0-100% each) of whatever commission a sale earns from the platform.
+// system + refL1 + refL2 + endUser MUST sum to 100. totalPercent is just an informational reference rate.
 const PLATFORM_LABELS: Record<string, string> = { shopee: "Shopee", lazada: "Lazada", tiktok: "TikTok Shop" };
 
+const tierSelectSql = `SELECT id, platform,
+   total_percent::float AS "totalPercent",
+   system_percent::float AS "systemPercent",
+   ref_l1_percent::float AS "refL1Percent",
+   ref_l2_percent::float AS "refL2Percent",
+   end_user_percent::float AS "endUserPercent",
+   updated_at AS "updatedAt"
+ FROM commission_tiers ORDER BY platform`;
+
 router.get("/commission-tiers", async (req: AuthRequest, res) => {
-  const { rows } = await pool.query(
-    `SELECT id, platform, total_percent::float AS "totalPercent",
-       system_percent::float AS "systemPercent",
-       ref_l1_percent::float AS "refL1Percent",
-       ref_l2_percent::float AS "refL2Percent",
-       end_user_percent::float AS "endUserPercent",
-       updated_at AS "updatedAt"
-     FROM commission_tiers ORDER BY platform`
-  );
+  const { rows } = await pool.query(tierSelectSql);
   res.json(rows.map(r => ({ ...r, platformLabel: PLATFORM_LABELS[r.platform] ?? r.platform })));
 });
 
@@ -359,6 +362,7 @@ router.put("/commission-tiers", async (req: AuthRequest, res) => {
   const updates = req.body as Array<{
     platform: "shopee" | "lazada" | "tiktok";
     systemPercent: number; refL1Percent: number; refL2Percent: number; endUserPercent: number;
+    totalPercent?: number;
   }>;
 
   if (!Array.isArray(updates) || updates.length === 0) {
@@ -366,15 +370,15 @@ router.put("/commission-tiers", async (req: AuthRequest, res) => {
     return;
   }
 
-  const { rows: existing } = await pool.query<{ platform: string; total_percent: string }>(
-    "SELECT platform, total_percent FROM commission_tiers"
+  const { rows: existing } = await pool.query<{ platform: string }>(
+    "SELECT platform FROM commission_tiers"
   );
-  const totalByPlatform = Object.fromEntries(existing.map(r => [r.platform, Number(r.total_percent)]));
+  const knownPlatforms = new Set(existing.map(r => r.platform));
 
-  // Validate each row: all percents non-negative, sum equals platform total (within 0.01 tolerance)
+  // Validate each row: shares 0-100, sum = 100 (±0.01)
   const seen = new Set<string>();
   for (const u of updates) {
-    if (!(u.platform in totalByPlatform)) {
+    if (!knownPlatforms.has(u.platform)) {
       res.status(400).json({ message: `Platform không hợp lệ: ${u.platform}` });
       return;
     }
@@ -385,14 +389,17 @@ router.put("/commission-tiers", async (req: AuthRequest, res) => {
     seen.add(u.platform);
     const parts = [u.systemPercent, u.refL1Percent, u.refL2Percent, u.endUserPercent];
     if (parts.some(p => typeof p !== "number" || !isFinite(p) || p < 0 || p > 100 || isNaN(p))) {
-      res.status(400).json({ message: `Giá trị không hợp lệ cho ${u.platform} (phải 0-100)` });
+      res.status(400).json({ message: `Giá trị không hợp lệ cho ${u.platform} (mỗi tỷ lệ 0-100)` });
+      return;
+    }
+    if (u.totalPercent !== undefined && (typeof u.totalPercent !== "number" || !isFinite(u.totalPercent) || u.totalPercent < 0 || u.totalPercent > 100)) {
+      res.status(400).json({ message: `Hoa hồng tham chiếu không hợp lệ cho ${u.platform} (0-100)` });
       return;
     }
     const sum = parts.reduce((s, p) => s + p, 0);
-    const total = totalByPlatform[u.platform];
-    if (Math.abs(sum - total) > 0.01) {
+    if (Math.abs(sum - 100) > 0.01) {
       res.status(400).json({
-        message: `Tổng các cấp của ${PLATFORM_LABELS[u.platform]} (${sum.toFixed(2)}%) phải bằng hoa hồng từ sàn (${total}%)`
+        message: `Tổng tỷ lệ phân chia của ${PLATFORM_LABELS[u.platform]} (${sum.toFixed(2)}%) phải bằng 100%`
       });
       return;
     }
@@ -402,12 +409,21 @@ router.put("/commission-tiers", async (req: AuthRequest, res) => {
   try {
     await client.query("BEGIN");
     for (const u of updates) {
-      await client.query(
-        `UPDATE commission_tiers
-         SET system_percent=$1, ref_l1_percent=$2, ref_l2_percent=$3, end_user_percent=$4, updated_at=NOW()
-         WHERE platform=$5`,
-        [u.systemPercent, u.refL1Percent, u.refL2Percent, u.endUserPercent, u.platform]
-      );
+      if (u.totalPercent !== undefined) {
+        await client.query(
+          `UPDATE commission_tiers
+           SET total_percent=$1, system_percent=$2, ref_l1_percent=$3, ref_l2_percent=$4, end_user_percent=$5, updated_at=NOW()
+           WHERE platform=$6`,
+          [u.totalPercent, u.systemPercent, u.refL1Percent, u.refL2Percent, u.endUserPercent, u.platform]
+        );
+      } else {
+        await client.query(
+          `UPDATE commission_tiers
+           SET system_percent=$1, ref_l1_percent=$2, ref_l2_percent=$3, end_user_percent=$4, updated_at=NOW()
+           WHERE platform=$5`,
+          [u.systemPercent, u.refL1Percent, u.refL2Percent, u.endUserPercent, u.platform]
+        );
+      }
     }
     await client.query("COMMIT");
   } catch (e) {
@@ -417,16 +433,64 @@ router.put("/commission-tiers", async (req: AuthRequest, res) => {
     client.release();
   }
 
-  const { rows } = await pool.query(
-    `SELECT id, platform, total_percent::float AS "totalPercent",
-       system_percent::float AS "systemPercent",
-       ref_l1_percent::float AS "refL1Percent",
-       ref_l2_percent::float AS "refL2Percent",
-       end_user_percent::float AS "endUserPercent",
-       updated_at AS "updatedAt"
-     FROM commission_tiers ORDER BY platform`
-  );
+  const { rows } = await pool.query(tierSelectSql);
   res.json(rows.map(r => ({ ...r, platformLabel: PLATFORM_LABELS[r.platform] ?? r.platform })));
+});
+
+// Preview: distribute a given commission amount (% or VND) across the tiers for a platform.
+// Note: totalPercent stored on the tier is informational only — actual computation uses the
+// caller-provided commissionPercent (the real rate from a sale).
+router.get("/commission-tiers/preview", async (req: AuthRequest, res) => {
+  const platform = String(req.query.platform || "");
+  const commissionPercent = Number(req.query.commissionPercent ?? 0);
+  const orderAmountRaw = req.query.orderAmount;
+  const orderAmount = orderAmountRaw === undefined || orderAmountRaw === "" ? 0 : Number(orderAmountRaw);
+
+  if (!["shopee", "lazada", "tiktok"].includes(platform)) {
+    res.status(400).json({ message: "Platform không hợp lệ" });
+    return;
+  }
+  if (!isFinite(commissionPercent) || commissionPercent < 0 || commissionPercent > 100) {
+    res.status(400).json({ message: "commissionPercent phải là số hữu hạn trong khoảng 0-100" });
+    return;
+  }
+  if (!isFinite(orderAmount) || orderAmount < 0 || orderAmount > 1e15) {
+    res.status(400).json({ message: "orderAmount phải là số hữu hạn không âm" });
+    return;
+  }
+
+  const { rows } = await pool.query(
+    `SELECT system_percent::float AS s, ref_l1_percent::float AS l1, ref_l2_percent::float AS l2, end_user_percent::float AS eu
+     FROM commission_tiers WHERE platform=$1`, [platform]
+  );
+  if (rows.length === 0) { res.status(404).json({ message: "Không tìm thấy cấu hình" }); return; }
+  const t = rows[0];
+
+  const pctOf = (share: number) => +(commissionPercent * share / 100).toFixed(4);
+
+  let amountVnd: any = null;
+  if (orderAmount > 0) {
+    const totalCommission = Math.round(orderAmount * commissionPercent / 100);
+    // Round N-1 tiers, assign remainder to endUser so the parts always sum to totalCommission
+    const sysAmt = Math.round(totalCommission * t.s / 100);
+    const l1Amt  = Math.round(totalCommission * t.l1 / 100);
+    const l2Amt  = Math.round(totalCommission * t.l2 / 100);
+    const euAmt  = totalCommission - sysAmt - l1Amt - l2Amt;
+    amountVnd = { system: sysAmt, refL1: l1Amt, refL2: l2Amt, endUser: euAmt, totalCommission };
+  }
+
+  res.json({
+    platform,
+    inputs: { commissionPercent, orderAmount },
+    shares: { system: t.s, refL1: t.l1, refL2: t.l2, endUser: t.eu },
+    effectivePercent: {
+      system: pctOf(t.s),
+      refL1: pctOf(t.l1),
+      refL2: pctOf(t.l2),
+      endUser: pctOf(t.eu),
+    },
+    amountVnd,
+  });
 });
 
 // ── Admin profile (current) ──────────────────────────────────────────────────

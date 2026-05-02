@@ -49,17 +49,18 @@ function CommissionTiersCard({ showToast }: { showToast: (msg: string, ok?: bool
 
   const sumOf = (t: CommissionTier) => +(t.systemPercent + t.refL1Percent + t.refL2Percent + t.endUserPercent).toFixed(2);
   const partsOf = (t: CommissionTier) => [t.systemPercent, t.refL1Percent, t.refL2Percent, t.endUserPercent];
-  const inRange = (t: CommissionTier) => partsOf(t).every(p => Number.isFinite(p) && p >= 0 && p <= t.totalPercent);
-  const isValid = (t: CommissionTier) => inRange(t) && Math.abs(sumOf(t) - t.totalPercent) <= 0.01;
+  const inRange = (t: CommissionTier) => partsOf(t).every(p => Number.isFinite(p) && p >= 0 && p <= 100);
+  const isValid = (t: CommissionTier) => inRange(t) && Math.abs(sumOf(t) - 100) <= 0.01;
   const allValid = tiers.every(isValid);
 
   const save = async () => {
-    if (!allValid) { showToast("Tổng các cấp phải bằng hoa hồng từ sàn", false); return; }
+    if (!allValid) { showToast("Tổng tỷ lệ phải bằng 100%", false); return; }
     setSaving(true);
     try {
       const updated = await adminApi.updateCommissionTiers(
         tiers.map(t => ({
           platform: t.platform,
+          totalPercent: Number(t.totalPercent),
           systemPercent: Number(t.systemPercent),
           refL1Percent: Number(t.refL1Percent),
           refL2Percent: Number(t.refL2Percent),
@@ -67,7 +68,7 @@ function CommissionTiersCard({ showToast }: { showToast: (msg: string, ok?: bool
         }))
       );
       setTiers(updated as CommissionTier[]);
-      showToast("Đã lưu cấu hình hoa hồng theo cấp");
+      showToast("Đã lưu cấu hình tỷ lệ phân chia hoa hồng");
     } catch (e: any) {
       showToast(e.message, false);
     } finally {
@@ -82,9 +83,9 @@ function CommissionTiersCard({ showToast }: { showToast: (msg: string, ok?: bool
           <Layers className="w-4 h-4 text-orange-500" />
         </div>
         <div className="flex-1">
-          <h3 className="font-semibold text-gray-900 text-sm">Cấu hình hoa hồng theo cấp</h3>
+          <h3 className="font-semibold text-gray-900 text-sm">Cấu hình tỷ lệ phân chia hoa hồng</h3>
           <p className="text-xs text-gray-400 mt-0.5">
-            Phân bổ hoa hồng từ sàn theo mô hình: Hệ thống → Ref cấp 1 → Ref cấp 2 → Người dùng cuối. Tổng các cấp phải bằng hoa hồng từ sàn.
+            Mỗi sản phẩm có hoa hồng khác nhau. Cấu hình bên dưới là <strong>tỷ lệ %</strong> phân chia số hoa hồng thực nhận từ sàn cho 4 cấp. <strong>Tổng 4 cột phải = 100%.</strong>
           </p>
         </div>
       </div>
@@ -99,11 +100,13 @@ function CommissionTiersCard({ showToast }: { showToast: (msg: string, ok?: bool
             <thead className="bg-gray-50/70 text-[11px] uppercase text-gray-500">
               <tr>
                 <th className="text-left px-4 py-3 font-semibold">Sàn</th>
-                <th className="text-center px-2 py-3 font-semibold">Từ sàn</th>
-                <th className="text-center px-2 py-3 font-semibold">Hệ thống</th>
-                <th className="text-center px-2 py-3 font-semibold">Ref cấp 1</th>
-                <th className="text-center px-2 py-3 font-semibold">Ref cấp 2</th>
-                <th className="text-center px-2 py-3 font-semibold">Người dùng</th>
+                <th className="text-center px-2 py-3 font-semibold" title="Hoa hồng tham chiếu trung bình từ sàn — chỉ dùng để xem trước, không ảnh hưởng tính toán">
+                  HH tham chiếu
+                </th>
+                <th className="text-center px-2 py-3 font-semibold">Hệ thống %</th>
+                <th className="text-center px-2 py-3 font-semibold">Ref cấp 1 %</th>
+                <th className="text-center px-2 py-3 font-semibold">Ref cấp 2 %</th>
+                <th className="text-center px-2 py-3 font-semibold">Người dùng %</th>
                 <th className="text-center px-2 py-3 font-semibold">Tổng</th>
               </tr>
             </thead>
@@ -121,9 +124,18 @@ function CommissionTiersCard({ showToast }: { showToast: (msg: string, ok?: bool
                       </span>
                     </td>
                     <td className="text-center px-2 py-3">
-                      <span className="inline-block bg-gray-100 text-gray-700 font-bold text-xs px-2.5 py-1 rounded-md">
-                        {t.totalPercent}%
-                      </span>
+                      <div className="relative inline-block">
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          max="100"
+                          value={t.totalPercent}
+                          onChange={e => updateField(t.platform, "totalPercent", parseFloat(e.target.value) || 0)}
+                          className="w-16 text-center bg-gray-50 border border-gray-200 rounded-md px-1.5 py-1.5 text-xs font-bold text-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-300"
+                        />
+                        <span className="absolute right-1 top-1/2 -translate-y-1/2 text-[10px] text-gray-400 pointer-events-none">%</span>
+                      </div>
                     </td>
                     {(["systemPercent", "refL1Percent", "refL2Percent", "endUserPercent"] as const).map(field => (
                       <td key={field} className="px-2 py-3">
@@ -132,7 +144,7 @@ function CommissionTiersCard({ showToast }: { showToast: (msg: string, ok?: bool
                             type="number"
                             step="0.01"
                             min="0"
-                            max={t.totalPercent}
+                            max="100"
                             value={t[field]}
                             onChange={e => updateField(t.platform, field, parseFloat(e.target.value) || 0)}
                             className="w-20 mx-auto block text-center border border-gray-200 rounded-md px-2 py-1.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-orange-400"
@@ -155,22 +167,47 @@ function CommissionTiersCard({ showToast }: { showToast: (msg: string, ok?: bool
         </div>
       )}
 
-      <div className="px-5 py-4 bg-gray-50/50 border-t border-gray-100 flex items-center justify-between gap-3">
+      {/* Live preview: shows what each tier earns when commission = totalPercent (reference) */}
+      {!loading && tiers.length > 0 && (
+        <div className="px-5 py-3 bg-blue-50/40 border-t border-blue-100">
+          <p className="text-[11px] uppercase font-semibold text-blue-800 mb-2">Xem trước với hoa hồng tham chiếu</p>
+          <div className="space-y-1.5 text-xs">
+            {tiers.map(t => {
+              const eff = (share: number) => +(t.totalPercent * share / 100).toFixed(3);
+              return (
+                <div key={t.platform} className="flex items-center gap-2 flex-wrap">
+                  <span className="font-semibold text-gray-700 min-w-[90px]">{t.platformLabel}:</span>
+                  <span className="text-gray-500">HH {t.totalPercent}% →</span>
+                  <span className="text-gray-700">Hệ thống <strong className="text-orange-600">{eff(t.systemPercent)}%</strong></span>
+                  <span className="text-gray-300">·</span>
+                  <span className="text-gray-700">Ref L1 <strong className="text-orange-600">{eff(t.refL1Percent)}%</strong></span>
+                  <span className="text-gray-300">·</span>
+                  <span className="text-gray-700">Ref L2 <strong className="text-orange-600">{eff(t.refL2Percent)}%</strong></span>
+                  <span className="text-gray-300">·</span>
+                  <span className="text-gray-700">Người dùng <strong className="text-green-700">{eff(t.endUserPercent)}%</strong></span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <div className="px-5 py-4 bg-gray-50/50 border-t border-gray-100 flex items-center justify-between gap-3 flex-wrap">
         <p className="text-xs text-gray-500">
           {allValid ? (
             <span className="text-green-700 font-medium flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5" /> Tất cả sàn đã cân bằng — sẵn sàng lưu
+              <CheckCircle2 className="w-3.5 h-3.5" /> Tất cả sàn đạt 100% — sẵn sàng lưu
             </span>
           ) : (
             <span className="text-red-700 font-medium flex items-center gap-1">
-              <AlertCircle className="w-3.5 h-3.5" /> Có sàn chưa cân bằng — kiểm tra cột "Tổng"
+              <AlertCircle className="w-3.5 h-3.5" /> Có sàn chưa đủ 100% — kiểm tra cột "Tổng"
             </span>
           )}
         </p>
         <button onClick={save} disabled={saving || !allValid || loading}
           className="flex items-center gap-2 px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
           <Save className="w-3.5 h-3.5" />
-          {saving ? "Đang lưu..." : "Lưu cấu hình hoa hồng"}
+          {saving ? "Đang lưu..." : "Lưu cấu hình"}
         </button>
       </div>
     </div>
@@ -312,12 +349,18 @@ export default function AdminSettings() {
 
         {/* Help box */}
         <div className="bg-blue-50 rounded-xl border border-blue-100 p-5">
-          <h3 className="text-sm font-semibold text-blue-900 mb-2">Hướng dẫn cài đặt hoa hồng</h3>
-          <div className="text-xs text-blue-700 space-y-1">
-            <p><strong>Hoa hồng sàn</strong> = % sàn thương mại điện tử trả cho nền tảng ShopeeCash</p>
-            <p><strong>Cashback user</strong> = % nền tảng trả lại cho người mua hàng (phải nhỏ hơn hoa hồng sàn)</p>
-            <p><strong>Chênh lệch</strong> = lợi nhuận của nền tảng. VD: Shopee hoa hồng 12%, cashback 10% → lợi nhuận 2%</p>
-            <p><strong>Thưởng giới thiệu</strong> = % tính trên cashback của người được giới thiệu trả cho người giới thiệu</p>
+          <h3 className="text-sm font-semibold text-blue-900 mb-2">Cách hoạt động của tỷ lệ phân chia hoa hồng</h3>
+          <div className="text-xs text-blue-700 space-y-1.5">
+            <p>Hoa hồng từ sàn <strong>không cố định</strong> — mỗi sản phẩm/ngành hàng có rate riêng (Shopee 1-15%, Lazada 1-12%, TikTok 1-10%).</p>
+            <p>Khi có đơn thành công, hệ thống lấy <strong>số hoa hồng thực nhận</strong> rồi chia theo tỷ lệ % cấu hình ở trên cho 4 cấp.</p>
+            <p><strong>Ví dụ:</strong> đơn 1.000.000đ trên Shopee, hoa hồng thực nhận từ Shopee là 8% = 80.000đ. Với cấu hình hiện tại (Hệ thống 15% / L1 10% / L2 5% / Người dùng 70%):</p>
+            <ul className="list-disc pl-5 space-y-0.5 text-blue-600">
+              <li>Hệ thống: 80.000 × 15% = <strong>12.000đ</strong></li>
+              <li>Ref cấp 1: 80.000 × 10% = <strong>8.000đ</strong></li>
+              <li>Ref cấp 2: 80.000 × 5% = <strong>4.000đ</strong></li>
+              <li>Người dùng cuối: 80.000 × 70% = <strong>56.000đ</strong></li>
+            </ul>
+            <p className="text-blue-900 font-medium pt-1">Cột "HH tham chiếu" chỉ dùng làm số mẫu cho phần "Xem trước", không ảnh hưởng tính toán thực tế.</p>
           </div>
         </div>
       </div>
