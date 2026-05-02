@@ -3,8 +3,14 @@ import { db, blogPostsTable, blogCategoriesTable, usersTable } from "@workspace/
 import { eq, desc, and, sql, asc } from "drizzle-orm";
 import { requireAuth, type AuthRequest } from "../middlewares/auth";
 import { logger } from "../lib/logger";
+import OpenAI from "openai";
 
 const router = Router();
+
+const openai = new OpenAI({
+  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+});
 
 function adminOnly(req: AuthRequest, res: any): boolean {
   if (req.userRole !== "admin") { res.status(403).json({ message: "Không có quyền" }); return false; }
@@ -22,9 +28,13 @@ function toSlug(text: string) {
     .slice(0, 100);
 }
 
+function calcReadingTime(content: string): number {
+  const words = content.trim().split(/\s+/).length;
+  return Math.max(1, Math.round(words / 200));
+}
+
 // ── PUBLIC ──────────────────────────────────────────────────────
 
-// GET /api/blog/categories
 router.get("/categories", async (_req, res) => {
   try {
     const cats = await db.select().from(blogCategoriesTable).orderBy(asc(blogCategoriesTable.name));
@@ -35,10 +45,9 @@ router.get("/categories", async (_req, res) => {
   }
 });
 
-// GET /api/blog/posts — list published posts
 router.get("/posts", async (req, res) => {
   try {
-    const { category, limit = "12", offset = "0", q } = req.query as Record<string, string>;
+    const { category, limit = "12", offset = "0" } = req.query as Record<string, string>;
     const lim = Math.min(parseInt(limit) || 12, 50);
     const off = parseInt(offset) || 0;
 
@@ -58,6 +67,7 @@ router.get("/posts", async (req, res) => {
         publishedAt: blogPostsTable.publishedAt,
         viewCount: blogPostsTable.viewCount,
         categoryId: blogPostsTable.categoryId,
+        readingTimeMinutes: blogPostsTable.readingTimeMinutes,
         authorName: usersTable.name,
       })
       .from(blogPostsTable)
@@ -68,7 +78,6 @@ router.get("/posts", async (req, res) => {
       .offset(off);
 
     const [countRow] = await db.select({ count: sql<number>`count(*)::int` }).from(blogPostsTable).where(and(...conditions));
-
     res.json({ posts, total: countRow?.count ?? 0 });
   } catch (err) {
     logger.error({ err }, "Failed to list blog posts");
@@ -76,7 +85,6 @@ router.get("/posts", async (req, res) => {
   }
 });
 
-// GET /api/blog/posts/:slug
 router.get("/posts/:slug", async (req, res) => {
   try {
     const [post] = await db
@@ -91,6 +99,11 @@ router.get("/posts/:slug", async (req, res) => {
         publishedAt: blogPostsTable.publishedAt,
         viewCount: blogPostsTable.viewCount,
         categoryId: blogPostsTable.categoryId,
+        seoTitle: blogPostsTable.seoTitle,
+        seoDescription: blogPostsTable.seoDescription,
+        seoKeywords: blogPostsTable.seoKeywords,
+        ogImageUrl: blogPostsTable.ogImageUrl,
+        readingTimeMinutes: blogPostsTable.readingTimeMinutes,
         authorName: usersTable.name,
       })
       .from(blogPostsTable)
@@ -99,12 +112,8 @@ router.get("/posts/:slug", async (req, res) => {
 
     if (!post) return res.status(404).json({ message: "Bài viết không tồn tại" });
 
-    // Increment view count
-    await db.update(blogPostsTable)
-      .set({ viewCount: post.viewCount + 1 })
-      .where(eq(blogPostsTable.id, post.id));
+    await db.update(blogPostsTable).set({ viewCount: post.viewCount + 1 }).where(eq(blogPostsTable.id, post.id));
 
-    // Get category
     let category = null;
     if (post.categoryId) {
       const [cat] = await db.select().from(blogCategoriesTable).where(eq(blogCategoriesTable.id, post.categoryId));
@@ -118,9 +127,75 @@ router.get("/posts/:slug", async (req, res) => {
   }
 });
 
-// ── ADMIN ────────────────────────────────────────────────────────
+// ── AI SEO ────────────────────────────────────────────────────────
 
-// GET /api/blog/admin/posts
+router.post("/admin/ai-seo", requireAuth, async (req: AuthRequest, res) => {
+  if (!adminOnly(req, res)) return;
+  try {
+    const { title, content, category } = req.body;
+    if (!title && !content) return res.status(400).json({ message: "Cần title hoặc content" });
+
+    const wordCount = (content ?? "").trim().split(/\s+/).length;
+    const readingTime = Math.max(1, Math.round(wordCount / 200));
+
+    const prompt = `Bạn là chuyên gia SEO cho website cashback & MMO Việt Nam tên ShopeeCash MMO.
+
+Hãy phân tích bài viết blog sau và tạo ra các thông tin SEO tối ưu:
+
+TIÊU ĐỀ BÀI: ${title ?? ""}
+${category ? `DANH MỤC: ${category}` : ""}
+NỘI DUNG (tóm tắt): ${(content ?? "").slice(0, 1500)}...
+
+Yêu cầu output JSON với format CHÍNH XÁC sau (không thêm text ngoài JSON):
+{
+  "seoTitle": "tiêu đề SEO tối ưu, 50-60 ký tự, chứa từ khóa chính",
+  "seoDescription": "mô tả meta, 140-160 ký tự, hấp dẫn người dùng click, chứa từ khóa",
+  "keywords": ["keyword1", "keyword2", "keyword3", "keyword4", "keyword5"],
+  "suggestions": [
+    "gợi ý cải thiện SEO 1",
+    "gợi ý cải thiện SEO 2",
+    "gợi ý cải thiện SEO 3"
+  ],
+  "readabilityScore": 85,
+  "readabilityNote": "nhận xét về độ dễ đọc"
+}`;
+
+    const completion = await openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [{ role: "user", content: prompt }],
+      max_completion_tokens: 800,
+    });
+
+    const raw = completion.choices[0]?.message?.content ?? "{}";
+    const stripped = raw.replace(/```(?:json)?\n?/g, "").replace(/```/g, "").trim();
+    let parsed: Record<string, unknown> = {};
+    try {
+      parsed = JSON.parse(stripped);
+    } catch {
+      const jsonMatch = stripped.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        try { parsed = JSON.parse(jsonMatch[0]); } catch { /* leave parsed empty */ }
+      }
+    }
+    logger.info({ raw, parsed }, "AI SEO raw response");
+
+    res.json({
+      seoTitle: parsed.seoTitle ?? title,
+      seoDescription: parsed.seoDescription ?? "",
+      keywords: parsed.keywords ?? [],
+      suggestions: parsed.suggestions ?? [],
+      readabilityScore: parsed.readabilityScore ?? 0,
+      readabilityNote: parsed.readabilityNote ?? "",
+      readingTimeMinutes: readingTime,
+    });
+  } catch (err) {
+    logger.error({ err }, "AI SEO failed");
+    res.status(500).json({ message: "AI SEO gặp lỗi, vui lòng thử lại" });
+  }
+});
+
+// ── ADMIN POSTS ───────────────────────────────────────────────────
+
 router.get("/admin/posts", requireAuth, async (req: AuthRequest, res) => {
   if (!adminOnly(req, res)) return;
   try {
@@ -138,6 +213,8 @@ router.get("/admin/posts", requireAuth, async (req: AuthRequest, res) => {
         publishedAt: blogPostsTable.publishedAt,
         createdAt: blogPostsTable.createdAt,
         updatedAt: blogPostsTable.updatedAt,
+        readingTimeMinutes: blogPostsTable.readingTimeMinutes,
+        seoTitle: blogPostsTable.seoTitle,
         authorName: usersTable.name,
       })
       .from(blogPostsTable)
@@ -152,7 +229,6 @@ router.get("/admin/posts", requireAuth, async (req: AuthRequest, res) => {
   }
 });
 
-// GET /api/blog/admin/posts/:id
 router.get("/admin/posts/:id", requireAuth, async (req: AuthRequest, res) => {
   if (!adminOnly(req, res)) return;
   try {
@@ -165,17 +241,16 @@ router.get("/admin/posts/:id", requireAuth, async (req: AuthRequest, res) => {
   }
 });
 
-// POST /api/blog/admin/posts
 router.post("/admin/posts", requireAuth, async (req: AuthRequest, res) => {
   if (!adminOnly(req, res)) return;
   try {
-    const { title, content, excerpt, coverImageUrl, categoryId, status } = req.body;
+    const { title, content, excerpt, coverImageUrl, categoryId, status, seoTitle, seoDescription, seoKeywords, ogImageUrl } = req.body;
     const slug = toSlug(title) + "-" + Date.now().toString(36);
     const isPublishing = status === "published";
+    const readingTime = calcReadingTime(content ?? "");
 
     const [created] = await db.insert(blogPostsTable).values({
-      title,
-      slug,
+      title, slug,
       content: content ?? "",
       excerpt: excerpt ?? null,
       coverImageUrl: coverImageUrl ?? null,
@@ -183,6 +258,11 @@ router.post("/admin/posts", requireAuth, async (req: AuthRequest, res) => {
       authorId: req.userId!,
       status: status ?? "draft",
       publishedAt: isPublishing ? new Date() : null,
+      seoTitle: seoTitle ?? null,
+      seoDescription: seoDescription ?? null,
+      seoKeywords: seoKeywords ?? null,
+      ogImageUrl: ogImageUrl ?? null,
+      readingTimeMinutes: readingTime,
     }).returning();
 
     res.status(201).json(created);
@@ -192,7 +272,6 @@ router.post("/admin/posts", requireAuth, async (req: AuthRequest, res) => {
   }
 });
 
-// PUT /api/blog/admin/posts/:id
 router.put("/admin/posts/:id", requireAuth, async (req: AuthRequest, res) => {
   if (!adminOnly(req, res)) return;
   const id = parseInt(req.params.id);
@@ -200,8 +279,9 @@ router.put("/admin/posts/:id", requireAuth, async (req: AuthRequest, res) => {
     const [existing] = await db.select().from(blogPostsTable).where(eq(blogPostsTable.id, id));
     if (!existing) return res.status(404).json({ message: "Không tìm thấy" });
 
-    const { title, content, excerpt, coverImageUrl, categoryId, status } = req.body;
+    const { title, content, excerpt, coverImageUrl, categoryId, status, seoTitle, seoDescription, seoKeywords, ogImageUrl } = req.body;
     const isPublishing = status === "published" && existing.status !== "published";
+    const readingTime = content ? calcReadingTime(content) : existing.readingTimeMinutes ?? 0;
 
     const [updated] = await db.update(blogPostsTable)
       .set({
@@ -212,6 +292,11 @@ router.put("/admin/posts/:id", requireAuth, async (req: AuthRequest, res) => {
         categoryId: categoryId !== undefined ? categoryId : existing.categoryId,
         status: status ?? existing.status,
         publishedAt: isPublishing ? new Date() : existing.publishedAt,
+        seoTitle: seoTitle !== undefined ? seoTitle : existing.seoTitle,
+        seoDescription: seoDescription !== undefined ? seoDescription : existing.seoDescription,
+        seoKeywords: seoKeywords !== undefined ? seoKeywords : existing.seoKeywords,
+        ogImageUrl: ogImageUrl !== undefined ? ogImageUrl : existing.ogImageUrl,
+        readingTimeMinutes: readingTime,
         updatedAt: new Date(),
       })
       .where(eq(blogPostsTable.id, id))
@@ -224,7 +309,6 @@ router.put("/admin/posts/:id", requireAuth, async (req: AuthRequest, res) => {
   }
 });
 
-// DELETE /api/blog/admin/posts/:id
 router.delete("/admin/posts/:id", requireAuth, async (req: AuthRequest, res) => {
   if (!adminOnly(req, res)) return;
   try {

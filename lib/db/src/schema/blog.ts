@@ -23,6 +23,12 @@ export const blogPostsTable = pgTable("blog_posts", {
   publishedAt: timestamp("published_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  // SEO fields
+  seoTitle: text("seo_title"),
+  seoDescription: text("seo_description"),
+  seoKeywords: text("seo_keywords"),
+  ogImageUrl: text("og_image_url"),
+  readingTimeMinutes: integer("reading_time_minutes").default(0),
 });
 
 export type BlogCategory = typeof blogCategoriesTable.$inferSelect;

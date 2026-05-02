@@ -1,9 +1,13 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
-import { Link, useRoute, useLocation } from "wouter";
+import { Link } from "wouter";
+import MDEditor from "@uiw/react-md-editor";
+import "@uiw/react-md-editor/markdown-editor.css";
+import "@uiw/react-markdown-preview/markdown.css";
 import {
   Plus, Trash2, Edit2, Eye, Globe, FileText, Archive,
-  ArrowLeft, Bold, Italic, Heading, List, Code, Link as LinkIcon, ImageIcon, Quote, Save
+  ArrowLeft, Save, Sparkles, Search, Tag, Image as ImageIcon,
+  Info, CheckCircle2, AlertCircle, Clock, BarChart2, X
 } from "lucide-react";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -15,152 +19,114 @@ interface Post {
   id: number; title: string; slug: string; status: string;
   viewCount: number; publishedAt: string | null; updatedAt: string;
   authorName: string | null; categoryId: number | null;
+  readingTimeMinutes: number | null; seoTitle: string | null;
 }
 interface Category { id: number; name: string; slug: string; color: string; }
 
-const STATUS_CONFIG: Record<string, { label: string; color: string; icon: typeof Globe }> = {
-  published: { label: "Đã đăng", color: "bg-green-100 text-green-700", icon: Globe },
-  draft: { label: "Nháp", color: "bg-yellow-100 text-yellow-700", icon: FileText },
-  archived: { label: "Lưu trữ", color: "bg-gray-100 text-gray-600", icon: Archive },
+const STATUS_CONFIG: Record<string, { label: string; color: string }> = {
+  published: { label: "Đã đăng", color: "bg-green-100 text-green-700" },
+  draft: { label: "Nháp", color: "bg-yellow-100 text-yellow-700" },
+  archived: { label: "Lưu trữ", color: "bg-gray-100 text-gray-600" },
 };
 
-// ── Markdown Editor Component ─────────────────────────────────────
-function MarkdownEditor({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const [tab, setTab] = useState<"write" | "preview">("write");
-  const taRef = useRef<HTMLTextAreaElement>(null);
-
-  function insert(before: string, after = "") {
-    const ta = taRef.current;
-    if (!ta) return;
-    const s = ta.selectionStart, e = ta.selectionEnd;
-    const selected = value.slice(s, e);
-    const newVal = value.slice(0, s) + before + selected + after + value.slice(e);
-    onChange(newVal);
-    setTimeout(() => {
-      ta.focus();
-      ta.setSelectionRange(s + before.length, s + before.length + selected.length);
-    }, 0);
-  }
-
-  function insertLine(prefix: string) {
-    const ta = taRef.current;
-    if (!ta) return;
-    const s = ta.selectionStart;
-    const lineStart = value.lastIndexOf("\n", s - 1) + 1;
-    const newVal = value.slice(0, lineStart) + prefix + value.slice(lineStart);
-    onChange(newVal);
-  }
-
-  // Simple markdown-to-HTML for preview
-  function renderMd(md: string) {
-    return md
-      .replace(/^######\s(.+)$/gm, "<h6 class='text-xs font-bold mt-3 mb-1'>$1</h6>")
-      .replace(/^#####\s(.+)$/gm, "<h5 class='text-sm font-bold mt-3 mb-1'>$1</h5>")
-      .replace(/^####\s(.+)$/gm, "<h4 class='text-base font-bold mt-4 mb-2'>$1</h4>")
-      .replace(/^###\s(.+)$/gm, "<h3 class='text-lg font-bold mt-4 mb-2'>$1</h3>")
-      .replace(/^##\s(.+)$/gm, "<h2 class='text-xl font-bold mt-5 mb-2'>$1</h2>")
-      .replace(/^#\s(.+)$/gm, "<h1 class='text-2xl font-black mt-5 mb-2'>$1</h1>")
-      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-      .replace(/\*(.+?)\*/g, "<em>$1</em>")
-      .replace(/`(.+?)`/g, "<code class='bg-gray-100 px-1.5 py-0.5 rounded text-sm font-mono'>$1</code>")
-      .replace(/\[(.+?)\]\((.+?)\)/g, "<a href='$2' class='text-orange-500 hover:underline'>$1</a>")
-      .replace(/^>\s(.+)$/gm, "<blockquote class='border-l-4 border-orange-300 pl-4 py-2 bg-orange-50 rounded-r-lg text-gray-600 my-2'>$1</blockquote>")
-      .replace(/^- (.+)$/gm, "<li class='ml-4 list-disc'>$1</li>")
-      .replace(/^\d+\.\s(.+)$/gm, "<li class='ml-4 list-decimal'>$1</li>")
-      .replace(/!\[(.+?)\]\((.+?)\)/g, "<img src='$2' alt='$1' class='rounded-xl shadow-md max-w-full my-3' />")
-      .replace(/\n\n/g, "</p><p class='mb-3 text-gray-700 leading-relaxed'>")
-      .replace(/^(.+)$/gm, (line) => {
-        if (line.startsWith("<")) return line;
-        return line;
-      });
-  }
-
-  const toolbarBtns = [
-    { icon: Heading, label: "Tiêu đề", action: () => insertLine("## ") },
-    { icon: Bold, label: "In đậm", action: () => insert("**", "**") },
-    { icon: Italic, label: "Nghiêng", action: () => insert("*", "*") },
-    { icon: Quote, label: "Trích dẫn", action: () => insertLine("> ") },
-    { icon: List, label: "Danh sách", action: () => insertLine("- ") },
-    { icon: Code, label: "Code", action: () => insert("`", "`") },
-    { icon: LinkIcon, label: "Link", action: () => insert("[", "](https://)") },
-    { icon: ImageIcon, label: "Ảnh", action: () => insert("![alt](", ")") },
+// ── SEO Score Indicator ──────────────────────────────────────────
+function SeoScore({ title, description, keywords }: { title: string; description: string; keywords: string }) {
+  const checks = [
+    { label: "SEO Title (50-60 ký tự)", pass: title.length >= 50 && title.length <= 60, val: `${title.length} ký tự` },
+    { label: "Meta Description (140-160 ký tự)", pass: description.length >= 140 && description.length <= 160, val: `${description.length} ký tự` },
+    { label: "Keywords (≥3 từ khóa)", pass: keywords.split(",").filter(k => k.trim()).length >= 3, val: `${keywords.split(",").filter(k => k.trim()).length} từ khóa` },
   ];
+  const score = Math.round((checks.filter(c => c.pass).length / checks.length) * 100);
+  const color = score >= 67 ? "text-green-600" : score >= 33 ? "text-yellow-600" : "text-red-500";
 
   return (
-    <div className="border border-gray-200 rounded-xl overflow-hidden bg-white">
-      {/* Toolbar */}
-      <div className="flex items-center justify-between px-3 py-2 border-b border-gray-100 bg-gray-50">
-        <div className="flex items-center gap-0.5">
-          {toolbarBtns.map(btn => (
-            <button key={btn.label} type="button" onClick={btn.action}
-              title={btn.label}
-              className="p-1.5 rounded-lg text-gray-500 hover:text-gray-800 hover:bg-white transition-colors">
-              <btn.icon className="w-3.5 h-3.5" />
-            </button>
-          ))}
-        </div>
-        <div className="flex items-center bg-white border border-gray-200 rounded-lg overflow-hidden text-xs">
-          <button type="button" onClick={() => setTab("write")}
-            className={`px-3 py-1.5 font-medium transition-colors ${tab === "write" ? "bg-orange-500 text-white" : "text-gray-500 hover:text-gray-800"}`}>
-            ✍️ Viết
-          </button>
-          <button type="button" onClick={() => setTab("preview")}
-            className={`px-3 py-1.5 font-medium transition-colors ${tab === "preview" ? "bg-orange-500 text-white" : "text-gray-500 hover:text-gray-800"}`}>
-            👁 Xem trước
-          </button>
-        </div>
+    <div className="space-y-2">
+      <div className="flex items-center justify-between mb-3">
+        <span className="text-xs font-bold text-gray-600">SEO Score</span>
+        <span className={`text-lg font-black ${color}`}>{score}%</span>
       </div>
-
-      {/* Content */}
-      {tab === "write" ? (
-        <textarea
-          ref={taRef}
-          value={value}
-          onChange={e => onChange(e.target.value)}
-          placeholder="Viết nội dung bài viết bằng Markdown...
-
-# Tiêu đề lớn
-## Tiêu đề phụ
-
-**In đậm**, *nghiêng*, `code`
-
-- Danh sách
-- Mục 2
-
-> Trích dẫn nổi bật"
-          className="w-full min-h-[420px] p-4 text-sm font-mono text-gray-800 focus:outline-none resize-y leading-relaxed"
-          onKeyDown={e => {
-            if (e.key === "Tab") {
-              e.preventDefault();
-              const s = taRef.current!.selectionStart;
-              const newVal = value.slice(0, s) + "  " + value.slice(s);
-              onChange(newVal);
-            }
-          }}
-        />
-      ) : (
-        <div
-          className="min-h-[420px] p-4 text-sm leading-relaxed text-gray-800"
-          dangerouslySetInnerHTML={{ __html: value ? `<p class='mb-3 text-gray-700 leading-relaxed'>${renderMd(value)}</p>` : "<span class='text-gray-400'>Chưa có nội dung...</span>" }}
-        />
-      )}
-
-      {/* Footer: word count */}
-      <div className="px-3 py-1.5 border-t border-gray-100 bg-gray-50 text-[10px] text-gray-400 flex justify-between">
-        <span>{value.split(/\s+/).filter(Boolean).length} từ · {value.length} ký tự</span>
-        <span>Markdown supported</span>
+      <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+        <div className="h-full rounded-full transition-all" style={{ width: `${score}%`, background: score >= 67 ? "#22c55e" : score >= 33 ? "#eab308" : "#ef4444" }} />
+      </div>
+      <div className="space-y-1.5 mt-3">
+        {checks.map(c => (
+          <div key={c.label} className="flex items-start gap-2 text-xs">
+            {c.pass
+              ? <CheckCircle2 className="w-3.5 h-3.5 text-green-500 shrink-0 mt-0.5" />
+              : <AlertCircle className="w-3.5 h-3.5 text-red-400 shrink-0 mt-0.5" />}
+            <span className={c.pass ? "text-gray-600" : "text-red-500"}>{c.label} ({c.val})</span>
+          </div>
+        ))}
       </div>
     </div>
   );
 }
 
-// ── Post Editor ───────────────────────────────────────────────────
+// ── Google Snippet Preview ───────────────────────────────────────
+function SnippetPreview({ title, description, slug }: { title: string; description: string; slug: string }) {
+  const displayTitle = title || "Tiêu đề SEO...";
+  const displayDesc = description || "Mô tả meta của bài viết sẽ xuất hiện ở đây...";
+  const displayUrl = `shopeecashmmo.vn/blog/${slug || "url-bai-viet"}`;
+
+  return (
+    <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-1">
+      <p className="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-2">Google Snippet Preview</p>
+      <p className="text-[13px] text-blue-700 font-medium leading-snug line-clamp-1 hover:underline cursor-default">{displayTitle}</p>
+      <p className="text-[11px] text-green-700">{displayUrl}</p>
+      <p className="text-[12px] text-gray-600 leading-snug line-clamp-2">{displayDesc}</p>
+    </div>
+  );
+}
+
+// ── Keyword Tag Input ────────────────────────────────────────────
+function KeywordInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [input, setInput] = useState("");
+  const tags = value.split(",").map(k => k.trim()).filter(Boolean);
+
+  function addTag(tag: string) {
+    const t = tag.trim();
+    if (!t || tags.includes(t)) return;
+    onChange([...tags, t].join(", "));
+    setInput("");
+  }
+
+  function removeTag(tag: string) {
+    onChange(tags.filter(t => t !== tag).join(", "));
+  }
+
+  return (
+    <div className="border border-gray-200 rounded-xl p-2 flex flex-wrap gap-1.5 min-h-[42px] focus-within:ring-2 focus-within:ring-orange-200">
+      {tags.map(t => (
+        <span key={t} className="flex items-center gap-1 bg-orange-50 text-orange-700 text-xs font-medium px-2 py-0.5 rounded-full">
+          {t}
+          <button type="button" onClick={() => removeTag(t)} className="hover:text-red-500"><X className="w-2.5 h-2.5" /></button>
+        </span>
+      ))}
+      <input
+        value={input}
+        onChange={e => setInput(e.target.value)}
+        onKeyDown={e => { if (e.key === "Enter" || e.key === ",") { e.preventDefault(); addTag(input); } }}
+        placeholder={tags.length === 0 ? "Nhập keyword, nhấn Enter..." : ""}
+        className="flex-1 min-w-[120px] text-xs outline-none bg-transparent"
+      />
+    </div>
+  );
+}
+
+// ── Post Editor (full page) ──────────────────────────────────────
 function PostEditor({ postId, categories, onDone }: { postId: number | null; categories: Category[]; onDone: () => void }) {
   const [form, setForm] = useState({
-    title: "", content: "", excerpt: "", coverImageUrl: "", categoryId: "", status: "draft"
+    title: "", content: "", excerpt: "", coverImageUrl: "",
+    categoryId: "", status: "draft",
+    seoTitle: "", seoDescription: "", seoKeywords: "", ogImageUrl: "",
   });
+  const [activeTab, setActiveTab] = useState<"content" | "seo">("content");
   const [saving, setSaving] = useState(false);
   const [loadingPost, setLoadingPost] = useState(!!postId);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiSuggestions, setAiSuggestions] = useState<string[]>([]);
+  const [aiReadability, setAiReadability] = useState<{ score: number; note: string } | null>(null);
+  const [aiSuccess, setAiSuccess] = useState(false);
 
   useEffect(() => {
     if (!postId) return;
@@ -174,6 +140,10 @@ function PostEditor({ postId, categories, onDone }: { postId: number | null; cat
           coverImageUrl: d.coverImageUrl ?? "",
           categoryId: d.categoryId ? String(d.categoryId) : "",
           status: d.status ?? "draft",
+          seoTitle: d.seoTitle ?? "",
+          seoDescription: d.seoDescription ?? "",
+          seoKeywords: d.seoKeywords ?? "",
+          ogImageUrl: d.ogImageUrl ?? "",
         });
       })
       .finally(() => setLoadingPost(false));
@@ -194,21 +164,61 @@ function PostEditor({ postId, categories, onDone }: { postId: number | null; cat
     } finally { setSaving(false); }
   }
 
+  async function generateAiSeo() {
+    if (!form.title && !form.content) return;
+    setAiLoading(true);
+    setAiSuccess(false);
+    try {
+      const catName = categories.find(c => String(c.id) === form.categoryId)?.name;
+      const res = await fetch(api("/admin/ai-seo"), {
+        method: "POST",
+        headers: authH(),
+        body: JSON.stringify({ title: form.title, content: form.content, category: catName }),
+      });
+      if (!res.ok) throw new Error("AI error");
+      const data = await res.json();
+      setForm(f => ({
+        ...f,
+        seoTitle: data.seoTitle || f.seoTitle,
+        seoDescription: data.seoDescription || f.seoDescription,
+        seoKeywords: data.keywords?.join(", ") || f.seoKeywords,
+      }));
+      setAiSuggestions(data.suggestions ?? []);
+      setAiReadability(data.readabilityScore ? { score: data.readabilityScore, note: data.readabilityNote } : null);
+      setAiSuccess(true);
+      setActiveTab("seo");
+    } catch {
+      alert("AI SEO gặp lỗi, vui lòng thử lại.");
+    } finally { setAiLoading(false); }
+  }
+
+  const wordCount = form.content.trim().split(/\s+/).filter(Boolean).length;
+  const readingTime = Math.max(1, Math.round(wordCount / 200));
+
   if (loadingPost) return <div className="py-16 text-center text-gray-400 animate-pulse">Đang tải bài viết...</div>;
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between">
+    <div className="space-y-4">
+      {/* Top bar */}
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <button onClick={onDone} className="flex items-center gap-2 text-sm text-gray-500 hover:text-orange-500 transition-colors">
           <ArrowLeft className="w-4 h-4" /> Quay lại danh sách
         </button>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-xs text-gray-400 bg-gray-50 px-2 py-1 rounded-lg">
+            <Clock className="inline w-3 h-3 mr-1" />{readingTime} phút đọc · {wordCount} từ
+          </span>
+          <button onClick={generateAiSeo} disabled={aiLoading || (!form.title && !form.content)}
+            className="flex items-center gap-1.5 px-3 py-2 border border-purple-200 bg-purple-50 text-purple-700 rounded-xl text-xs font-bold hover:bg-purple-100 disabled:opacity-50 transition-colors">
+            <Sparkles className="w-3.5 h-3.5" />
+            {aiLoading ? "Đang phân tích..." : aiSuccess ? "✓ AI SEO done" : "🤖 AI tạo SEO"}
+          </button>
           <button onClick={() => submit(false)} disabled={saving}
             className="flex items-center gap-1.5 px-4 py-2 border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 transition-colors">
             <Save className="w-3.5 h-3.5" /> {saving ? "Đang lưu..." : "Lưu nháp"}
           </button>
           <button onClick={() => submit(true)} disabled={saving}
-            className="flex items-center gap-1.5 px-4 py-2 bg-orange-500 text-white rounded-xl text-sm font-bold hover:bg-orange-600 disabled:opacity-50 transition-colors">
+            className="flex items-center gap-1.5 px-4 py-2 bg-orange-500 text-white rounded-xl text-sm font-bold hover:bg-orange-600 disabled:opacity-50 transition-colors shadow-md shadow-orange-100">
             <Globe className="w-3.5 h-3.5" /> Xuất bản
           </button>
         </div>
@@ -223,12 +233,12 @@ function PostEditor({ postId, categories, onDone }: { postId: number | null; cat
       />
 
       {/* Meta row */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div>
           <label className="text-xs text-gray-500 mb-1 block">Danh mục</label>
           <select value={form.categoryId} onChange={e => setForm(f => ({ ...f, categoryId: e.target.value }))}
             className="w-full text-sm border border-gray-200 rounded-xl px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-orange-200">
-            <option value="">Không có danh mục</option>
+            <option value="">Không có</option>
             {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </div>
@@ -238,28 +248,140 @@ function PostEditor({ postId, categories, onDone }: { postId: number | null; cat
             placeholder="https://..."
             className="w-full text-sm border border-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-200" />
         </div>
-      </div>
-
-      {/* Excerpt */}
-      <div>
-        <label className="text-xs text-gray-500 mb-1 block">Mô tả ngắn (hiện trên listing)</label>
-        <textarea value={form.excerpt} onChange={e => setForm(f => ({ ...f, excerpt: e.target.value }))}
-          rows={2} placeholder="Tóm tắt ngắn gọn về bài viết..."
-          className="w-full text-sm border border-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-200 resize-none" />
+        <div className="col-span-2">
+          <label className="text-xs text-gray-500 mb-1 block">Mô tả ngắn (excerpt)</label>
+          <input value={form.excerpt} onChange={e => setForm(f => ({ ...f, excerpt: e.target.value }))}
+            placeholder="Tóm tắt ngắn hiện trên listing..."
+            className="w-full text-sm border border-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-200" />
+        </div>
       </div>
 
       {/* Cover preview */}
       {form.coverImageUrl && (
-        <div className="h-32 rounded-xl overflow-hidden border border-gray-100">
-          <img src={form.coverImageUrl} alt="Cover preview" className="w-full h-full object-cover" onError={e => (e.currentTarget.style.display = "none")} />
+        <div className="h-28 rounded-xl overflow-hidden border border-gray-100">
+          <img src={form.coverImageUrl} alt="Cover" className="w-full h-full object-cover" onError={e => (e.currentTarget.style.display = "none")} />
         </div>
       )}
 
-      {/* Content editor */}
-      <div>
-        <label className="text-xs text-gray-500 mb-2 block font-medium">Nội dung bài viết</label>
-        <MarkdownEditor value={form.content} onChange={v => setForm(f => ({ ...f, content: v }))} />
+      {/* Content / SEO Tabs */}
+      <div className="flex gap-1 bg-gray-100 rounded-xl p-1 w-fit">
+        <button onClick={() => setActiveTab("content")}
+          className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${activeTab === "content" ? "bg-white text-gray-800 shadow-sm" : "text-gray-500 hover:text-gray-700"}`}>
+          ✍️ Nội dung
+        </button>
+        <button onClick={() => setActiveTab("seo")}
+          className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1 ${activeTab === "seo" ? "bg-white text-gray-800 shadow-sm" : "text-gray-500 hover:text-gray-700"}`}>
+          🔍 SEO {aiSuccess && <span className="w-1.5 h-1.5 rounded-full bg-green-400 inline-block" />}
+        </button>
       </div>
+
+      {/* Content Editor */}
+      {activeTab === "content" && (
+        <div data-color-mode="light">
+          <MDEditor
+            value={form.content}
+            onChange={v => setForm(f => ({ ...f, content: v ?? "" }))}
+            height={480}
+            preview="live"
+            style={{ borderRadius: 12, overflow: "hidden" }}
+          />
+        </div>
+      )}
+
+      {/* SEO Panel */}
+      {activeTab === "seo" && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          {/* Left: inputs */}
+          <div className="space-y-4">
+            {/* AI Suggestions */}
+            {aiSuggestions.length > 0 && (
+              <div className="bg-purple-50 border border-purple-100 rounded-xl p-4">
+                <p className="text-xs font-bold text-purple-700 flex items-center gap-1.5 mb-2">
+                  <Sparkles className="w-3.5 h-3.5" /> Gợi ý từ AI
+                </p>
+                <ul className="space-y-1.5">
+                  {aiSuggestions.map((s, i) => (
+                    <li key={i} className="text-xs text-purple-700 flex items-start gap-1.5">
+                      <span className="shrink-0 font-bold">{i + 1}.</span> {s}
+                    </li>
+                  ))}
+                </ul>
+                {aiReadability && (
+                  <div className="mt-3 pt-3 border-t border-purple-100 flex items-center gap-2">
+                    <BarChart2 className="w-3.5 h-3.5 text-purple-600" />
+                    <span className="text-xs text-purple-700">Độ dễ đọc: <strong>{aiReadability.score}/100</strong> — {aiReadability.note}</span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* SEO Title */}
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs text-gray-500 font-medium">SEO Title</label>
+                <span className={`text-[10px] font-bold ${form.seoTitle.length > 60 ? "text-red-500" : form.seoTitle.length >= 50 ? "text-green-500" : "text-gray-400"}`}>
+                  {form.seoTitle.length}/60
+                </span>
+              </div>
+              <input value={form.seoTitle} onChange={e => setForm(f => ({ ...f, seoTitle: e.target.value }))}
+                placeholder="Tiêu đề xuất hiện trên Google (50-60 ký tự)..."
+                className="w-full text-sm border border-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-200" />
+            </div>
+
+            {/* SEO Description */}
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs text-gray-500 font-medium">Meta Description</label>
+                <span className={`text-[10px] font-bold ${form.seoDescription.length > 160 ? "text-red-500" : form.seoDescription.length >= 140 ? "text-green-500" : "text-gray-400"}`}>
+                  {form.seoDescription.length}/160
+                </span>
+              </div>
+              <textarea value={form.seoDescription} onChange={e => setForm(f => ({ ...f, seoDescription: e.target.value }))}
+                rows={3} placeholder="Mô tả hiện trên kết quả Google (140-160 ký tự)..."
+                className="w-full text-sm border border-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-200 resize-none" />
+            </div>
+
+            {/* Keywords */}
+            <div>
+              <label className="text-xs text-gray-500 font-medium mb-1 block">Từ khóa SEO</label>
+              <KeywordInput value={form.seoKeywords} onChange={v => setForm(f => ({ ...f, seoKeywords: v }))} />
+              <p className="text-[10px] text-gray-400 mt-1">Nhấn Enter hoặc dấu phẩy để thêm từ khóa</p>
+            </div>
+
+            {/* OG Image */}
+            <div>
+              <label className="text-xs text-gray-500 font-medium mb-1 block">OG Image (dùng cho share Facebook/Zalo)</label>
+              <input value={form.ogImageUrl} onChange={e => setForm(f => ({ ...f, ogImageUrl: e.target.value }))}
+                placeholder="https://... (để trống sẽ dùng ảnh bìa)"
+                className="w-full text-sm border border-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-200" />
+              {(form.ogImageUrl || form.coverImageUrl) && (
+                <div className="mt-2 h-20 rounded-lg overflow-hidden border border-gray-100">
+                  <img src={form.ogImageUrl || form.coverImageUrl} alt="OG Image preview" className="w-full h-full object-cover"
+                    onError={e => (e.currentTarget.style.display = "none")} />
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Right: previews + score */}
+          <div className="space-y-4">
+            <SnippetPreview
+              title={form.seoTitle || form.title}
+              description={form.seoDescription}
+              slug={form.title ? form.title.toLowerCase().replace(/\s+/g, "-").slice(0, 50) : ""}
+            />
+            <SeoScore title={form.seoTitle} description={form.seoDescription} keywords={form.seoKeywords} />
+
+            {/* AI button in SEO tab too */}
+            <button onClick={generateAiSeo} disabled={aiLoading || (!form.title && !form.content)}
+              className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-purple-500 to-indigo-500 text-white rounded-xl text-sm font-bold hover:opacity-90 disabled:opacity-50 transition-all shadow-md shadow-purple-100">
+              <Sparkles className="w-4 h-4" />
+              {aiLoading ? "AI đang phân tích nội dung..." : "🤖 AI tự động tạo SEO"}
+            </button>
+            <p className="text-[10px] text-gray-400 text-center">AI sẽ phân tích tiêu đề & nội dung bài viết để đề xuất SEO tối ưu</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -271,7 +393,6 @@ export default function AdminBlog() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [view, setView] = useState<"list" | "editor">("list");
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [, setLocation] = useLocation();
 
   const load = useCallback(async () => {
     const params = statusFilter !== "all" ? `?status=${statusFilter}` : "";
@@ -294,12 +415,8 @@ export default function AdminBlog() {
   if (view === "editor") {
     return (
       <AdminLayout>
-        <div className="max-w-4xl mx-auto">
-          <PostEditor
-            postId={editingId}
-            categories={categories}
-            onDone={() => { setView("list"); setEditingId(null); }}
-          />
+        <div className="max-w-5xl mx-auto">
+          <PostEditor postId={editingId} categories={categories} onDone={() => { setView("list"); setEditingId(null); }} />
         </div>
       </AdminLayout>
     );
@@ -308,10 +425,9 @@ export default function AdminBlog() {
   return (
     <AdminLayout>
       <div className="max-w-5xl mx-auto space-y-5">
-        {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">📝 Quản lý Blog</h1>
+            <h1 className="text-xl font-bold text-gray-900">📝 Quản lý Blog</h1>
             <p className="text-sm text-gray-500 mt-0.5">{posts.length} bài viết</p>
           </div>
           <button onClick={() => { setEditingId(null); setView("editor"); }}
@@ -320,7 +436,6 @@ export default function AdminBlog() {
           </button>
         </div>
 
-        {/* Status tabs */}
         <div className="flex gap-1 bg-gray-100 rounded-xl p-1 w-fit">
           {["all", "published", "draft", "archived"].map(s => (
             <button key={s} onClick={() => setStatusFilter(s)}
@@ -330,7 +445,6 @@ export default function AdminBlog() {
           ))}
         </div>
 
-        {/* Posts list */}
         <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm">
           {posts.length === 0 ? (
             <div className="py-16 text-center text-gray-400">
@@ -342,23 +456,22 @@ export default function AdminBlog() {
               {posts.map(p => {
                 const sc = STATUS_CONFIG[p.status] ?? { label: p.status, color: "bg-gray-100 text-gray-600" };
                 const cat = categories.find(c => c.id === p.categoryId);
+                const hasSeo = !!p.seoTitle;
                 return (
                   <div key={p.id} className="px-5 py-4 flex items-start gap-4 hover:bg-gray-50 transition-colors group">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap mb-1">
                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${sc.color}`}>{sc.label}</span>
-                        {cat && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full text-white" style={{ background: cat.color }}>
-                            {cat.name}
-                          </span>
-                        )}
+                        {cat && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full text-white" style={{ background: cat.color }}>{cat.name}</span>}
+                        {hasSeo
+                          ? <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-50 text-green-600">✓ SEO</span>
+                          : <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-50 text-gray-400">Chưa có SEO</span>}
                       </div>
-                      <h3 className="font-semibold text-sm text-gray-800 truncate group-hover:text-orange-600 transition-colors">
-                        {p.title}
-                      </h3>
+                      <h3 className="font-semibold text-sm text-gray-800 truncate group-hover:text-orange-600 transition-colors">{p.title}</h3>
                       <div className="flex items-center gap-3 mt-1 text-[10px] text-gray-400">
                         <span>✍️ {p.authorName}</span>
-                        <span>👁 {p.viewCount} lượt xem</span>
+                        <span>👁 {p.viewCount}</span>
+                        {p.readingTimeMinutes ? <span><Clock className="inline w-2.5 h-2.5 mr-0.5" />{p.readingTimeMinutes} phút</span> : null}
                         <span>🕐 {new Date(p.updatedAt).toLocaleDateString("vi-VN")}</span>
                       </div>
                     </div>
@@ -385,7 +498,6 @@ export default function AdminBlog() {
           )}
         </div>
 
-        {/* Categories management */}
         <CategoryManager categories={categories} onRefresh={load} />
       </div>
     </AdminLayout>
@@ -416,8 +528,7 @@ function CategoryManager({ categories, onRefresh }: { categories: Category[]; on
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
       <div className="flex items-center justify-between px-5 py-4 border-b border-gray-50">
         <h2 className="font-bold text-sm text-gray-800">🏷️ Danh mục Blog</h2>
-        <button onClick={() => setShowForm(!showForm)}
-          className="flex items-center gap-1 text-xs font-semibold text-orange-500 hover:text-orange-600">
+        <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-1 text-xs font-semibold text-orange-500 hover:text-orange-600">
           <Plus className="w-3.5 h-3.5" /> Thêm
         </button>
       </div>
