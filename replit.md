@@ -15,6 +15,7 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
+- **Frontend**: React + Vite + wouter + TanStack Query + shadcn/ui
 
 ## Key Commands
 
@@ -23,5 +24,64 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - `pnpm --filter @workspace/api-server run dev` — run API server locally
+
+## Project: ShopeeCash MMO (SCM)
+
+A cashback platform connecting Vietnamese shoppers and sellers on Shopee.
+
+### Artifacts
+- `artifacts/api-server` — Express API server on port 8080, routed via `/api`
+- `artifacts/shopee-cash-mmo` — React + Vite frontend on port 20230, routed via `/`
+
+### Test Accounts
+- **Shopper**: `nguyen.van.a@gmail.com` / `password123`
+- **Shopper**: `tran.thi.b@gmail.com` / `password123`
+- **Seller**: `shopquality@gmail.com` / `password123`
+- **Seller**: `fashionhouse@gmail.com` / `password123`
+- **Seller**: `techgadgets@gmail.com` / `password123`
+
+### DB Schema (lib/db/src/schema/)
+- `users` — shoppers, sellers, admins with referral codes
+- `wallets` — per-user wallet with balance/pending/confirmed/withdrawn
+- `deals` — products with cashback % from seller campaigns
+- `orders` — shopper orders tied to deals, cashback tracking
+- `transactions` — ledger entries (cashback/withdrawal/referral/bonus)
+- `withdrawals` — withdrawal requests to MMO accounts (momo/zalopay/bank/shopeepay)
+- `campaigns` — seller cashback campaigns with budget tracking
+- `seller_funds` — seller available fund balance
+- `affiliate_links` — user-created affiliate tracking links with click counting
+
+### API Routes (artifacts/api-server/src/routes/)
+- `/api/auth/*` — register, login, logout, me
+- `/api/deals/*` — list, trending, categories, detail
+- `/api/orders/*` — list, create, detail (auth required)
+- `/api/wallet` — wallet summary (auth required)
+- `/api/transactions` — transaction history (auth required)
+- `/api/withdrawals/*` — list, create withdrawal (auth required)
+- `/api/seller/*` — dashboard, campaigns CRUD, funds, orders (seller auth)
+- `/api/affiliate/*` — preview Shopee URL, create link, list links, redirect tracker
+
+### Frontend Pages (artifacts/shopee-cash-mmo/src/pages/)
+- `/login`, `/register` — auth pages
+- `/` — shopper home with hot deals, categories, search
+- `/deals/:id` — deal detail + redirect to Shopee
+- `/affiliate` — paste Shopee URL → get product preview + cashback estimate + generate tracking link
+- `/orders` — order history with cashback status
+- `/wallet` — SCM wallet balance + withdrawal form + transaction history
+- `/profile` — user profile + referral code
+- `/seller` — seller dashboard with charts
+- `/seller/campaigns` — campaign management
+- `/seller/orders` — orders from campaigns
+
+### Auth Pattern
+- Token-based: SHA-256 hash stored in DB, base64 encoded `userId:random` token
+- Token stored in `localStorage` as `scm_token`
+- Password salt: fixed string `"scm-secret"`
+
+### Affiliate Link Feature
+- `GET /api/affiliate/preview?url=` — parses Shopee URL, fetches product from Shopee API, returns cashback estimate
+- `POST /api/affiliate/links` — saves link with unique tracking code
+- `GET /api/affiliate/go/:code` — tracks click, redirects to original Shopee URL
+- Shopee URL formats supported: `product-i.{shopId}.{itemId}`, `/shop/{shopId}/product/{itemId}`
 
 See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.

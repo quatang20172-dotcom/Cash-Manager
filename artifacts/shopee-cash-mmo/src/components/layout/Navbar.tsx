@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Wallet, ShoppingBag, User, LogOut, LayoutDashboard, Megaphone, Menu } from "lucide-react";
+import { Wallet, ShoppingBag, User, LogOut, LayoutDashboard, Megaphone, Menu, Link2 } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 
 export function Navbar() {
@@ -21,6 +21,7 @@ export function Navbar() {
 
   const shopperLinks = [
     { href: "/", label: "Khám phá", icon: ShoppingBag },
+    { href: "/affiliate", label: "Link affiliate", icon: Link2 },
     { href: "/orders", label: "Đơn hàng", icon: ShoppingBag },
     { href: "/wallet", label: "Ví của tôi", icon: Wallet },
   ];

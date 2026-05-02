@@ -7,7 +7,7 @@ import { AuthRegisterBody, AuthLoginBody } from "@workspace/api-zod";
 const router = Router();
 
 function hashPassword(password: string): string {
-  return createHash("sha256").update(password + process.env.SESSION_SECRET || "scm-secret").digest("hex");
+  return createHash("sha256").update(password + "scm-secret").digest("hex");
 }
 
 function generateToken(userId: number): string {

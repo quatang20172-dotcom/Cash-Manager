@@ -17,6 +17,7 @@ import Profile from "@/pages/profile";
 import SellerDashboard from "@/pages/seller-dashboard";
 import SellerCampaigns from "@/pages/seller-campaigns";
 import SellerOrders from "@/pages/seller-orders";
+import Affiliate from "@/pages/affiliate";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
@@ -59,6 +60,7 @@ function Router() {
             <Route path="/orders" component={() => <ProtectedRoute component={Orders} allowedRoles={["shopper", "admin"]} />} />
             <Route path="/wallet" component={() => <ProtectedRoute component={Wallet} allowedRoles={["shopper", "admin"]} />} />
             <Route path="/profile" component={() => <ProtectedRoute component={Profile} allowedRoles={["shopper", "admin"]} />} />
+            <Route path="/affiliate" component={() => <ProtectedRoute component={Affiliate} />} />
             
             <Route path="/seller" component={() => <ProtectedRoute component={SellerDashboard} allowedRoles={["seller", "admin"]} />} />
             <Route path="/seller/campaigns" component={() => <ProtectedRoute component={SellerCampaigns} allowedRoles={["seller", "admin"]} />} />
