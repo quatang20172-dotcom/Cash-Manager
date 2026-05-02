@@ -52,6 +52,10 @@ A cashback platform connecting Vietnamese shoppers and sellers on Shopee.
 - `affiliate_links` — user-created affiliate tracking links with click counting
 - `otp_sessions` — OTP session tokens for wallet/withdrawal auth (24h TTL)
 - `platform_settings` — key/value config store (commission rates, API keys, notification settings)
+- `user_gamification` — XP, level, coins, streak, spin tickets per user
+- `mission_templates` — daily mission definitions (category, target, XP/coin reward)
+- `user_daily_missions` — per-user daily mission instances with progress tracking
+- `spin_results` — history of lucky wheel spins per user
 
 ### API Routes (artifacts/api-server/src/routes/)
 - `/api/auth/*` — register, login, logout, me
@@ -64,6 +68,8 @@ A cashback platform connecting Vietnamese shoppers and sellers on Shopee.
 - `/api/affiliate/*` — preview Shopee URL, create link, list links, redirect tracker
 - `/api/otp/*` — request/verify OTP for wallet operations (24h session token)
 - `/api/admin/*` — admin-only: dashboard stats, users CRUD, withdrawals approval, orders/links, platform settings (requires role=admin)
+- `/api/activity/*` — fake activity notifications (GET feed, admin CRUD)
+- `/api/gamification/*` — status, checkin, missions, mission claim, spin wheel, leaderboard, admin mission CRUD
 
 ### Frontend Pages (artifacts/shopee-cash-mmo/src/pages/)
 - `/login`, `/register` — auth pages
@@ -81,6 +87,9 @@ A cashback platform connecting Vietnamese shoppers and sellers on Shopee.
 - `/admin/withdrawals` — withdrawal approval/rejection with balance refund on reject
 - `/admin/orders` — orders table + affiliate links table (tab-based)
 - `/admin/settings` — platform settings grouped by category (commission/payment/affiliate/notification/general)
+- `/admin/activity` — manage fake activity notification templates
+- `/admin/gamification` — manage mission templates (CRUD, toggle active, set rewards)
+- `/gamification` — user gamification dashboard: level/XP card, check-in calendar, daily missions, lucky spin wheel, leaderboard
 
 ### Auth Pattern
 - Token-based: SHA-256 hash stored in DB, base64 encoded `userId:random` token

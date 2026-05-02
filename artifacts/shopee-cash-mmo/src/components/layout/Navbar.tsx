@@ -10,7 +10,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Wallet, LogOut, LayoutDashboard, Megaphone, User, Link2, ShoppingCart, Tag, Home, ShoppingBag } from "lucide-react";
+import { Wallet, LogOut, LayoutDashboard, Megaphone, User, Link2, ShoppingCart, Tag, Home, ShoppingBag, Trophy } from "lucide-react";
+import { useEffect, useState } from "react";
 
 function ShopeeIcon({ size = 16 }: { size?: number }) {
   return (
@@ -43,10 +44,23 @@ export function Navbar() {
 
   const isSeller = user?.role === "seller";
 
+  const [levelBadge, setLevelBadge] = useState<{ emoji: string; level: number; coins: number } | null>(null);
+
+  useEffect(() => {
+    if (!isAuthenticated) { setLevelBadge(null); return; }
+    const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+    const t = localStorage.getItem("token");
+    fetch(`${BASE}/api/gamification/status`, { headers: t ? { Authorization: `Bearer ${t}` } : {} })
+      .then(r => r.ok ? r.json() : null)
+      .then(d => d && setLevelBadge({ emoji: d.levelEmoji, level: d.level, coins: d.coins }))
+      .catch(() => {});
+  }, [isAuthenticated]);
+
   const shopperLinks = [
     { href: "/", label: "Trang chủ", icon: Home },
     { href: "/affiliate", label: "Hoàn tiền", icon: Link2 },
     { href: "/coupons", label: "Mã giảm giá", icon: Tag },
+    { href: "/gamification", label: "Nhiệm vụ", icon: Trophy },
     { href: "/wallet", label: "Ví tiền", icon: Wallet },
   ];
 
@@ -54,6 +68,7 @@ export function Navbar() {
     { href: "/", label: "Trang chủ", icon: Home },
     { href: "/affiliate", label: "Hoàn tiền", icon: Link2 },
     { href: "/coupons", label: "Mã giảm giá", icon: Tag },
+    { href: "/gamification", label: "Nhiệm vụ", icon: Trophy },
   ];
 
   const sellerLinks = [
@@ -124,6 +139,11 @@ export function Navbar() {
                       {user?.name?.charAt(0).toUpperCase() || "U"}
                     </AvatarFallback>
                   </Avatar>
+                  {levelBadge && (
+                    <span className="absolute -bottom-1 -right-1 bg-orange-500 text-white text-[9px] font-black rounded-full px-1 leading-4 shadow-sm">
+                      {levelBadge.emoji}{levelBadge.level}
+                    </span>
+                  )}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent className="w-56" align="end" forceMount>
@@ -131,6 +151,11 @@ export function Navbar() {
                   <div className="flex flex-col space-y-0.5">
                     <p className="text-sm font-semibold">{user?.name}</p>
                     <p className="text-xs text-muted-foreground">{user?.email}</p>
+                    {levelBadge && (
+                      <p className="text-xs text-orange-500 font-semibold mt-0.5">
+                        {levelBadge.emoji} Level {levelBadge.level} · 🪙 {levelBadge.coins.toLocaleString()} xu
+                      </p>
+                    )}
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
@@ -145,6 +170,12 @@ export function Navbar() {
                   </>
                 ) : (
                   <>
+                    <DropdownMenuItem asChild>
+                      <Link href="/gamification" className="w-full cursor-pointer flex items-center">
+                        <Trophy className="mr-2 h-4 w-4 text-yellow-500" />
+                        <span>Nhiệm vụ & Phần thưởng</span>
+                      </Link>
+                    </DropdownMenuItem>
                     <DropdownMenuItem asChild>
                       <Link href="/orders" className="w-full cursor-pointer flex items-center">
                         <ShoppingCart className="mr-2 h-4 w-4" />

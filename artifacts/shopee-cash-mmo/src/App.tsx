@@ -27,6 +27,8 @@ import AdminOrders from "@/pages/admin/orders";
 import AdminSettings from "@/pages/admin/settings";
 import AdminCoupons from "@/pages/admin/coupons";
 import AdminActivity from "@/pages/admin/activity";
+import AdminGamification from "@/pages/admin/gamification";
+import GamificationPage from "@/pages/gamification";
 
 const queryClient = new QueryClient();
 
@@ -65,6 +67,7 @@ function AppRoutes() {
       <Route path="/admin/settings" component={AdminSettings} />
       <Route path="/admin/coupons" component={AdminCoupons} />
       <Route path="/admin/activity" component={AdminActivity} />
+      <Route path="/admin/gamification" component={AdminGamification} />
 
       {/* All other pages — inside AppLayout */}
       <Route>
@@ -75,6 +78,7 @@ function AppRoutes() {
             <Route path="/deals/:id" component={DealDetail} />
             <Route path="/affiliate" component={Affiliate} />
             <Route path="/coupons" component={Coupons} />
+            <Route path="/gamification" component={GamificationPage} />
 
             {/* Protected shopper routes */}
             <Route path="/orders" component={() => <ProtectedRoute component={Orders} allowedRoles={["shopper", "admin"]} />} />

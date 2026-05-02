@@ -14,6 +14,7 @@ import otpRouter from "./otp";
 import adminRouter from "./admin";
 import couponsRouter from "./coupons";
 import activityRouter from "./activity";
+import gamificationRouter from "./gamification";
 
 const router: IRouter = Router();
 
@@ -32,5 +33,6 @@ router.use("/otp", otpRouter);
 router.use("/admin", adminRouter);
 router.use("/coupons", couponsRouter);
 router.use("/activity", activityRouter);
+router.use("/gamification", gamificationRouter);
 
 export default router;
