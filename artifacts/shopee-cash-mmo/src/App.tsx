@@ -41,6 +41,9 @@ import WishlistPage from "@/pages/wishlist";
 import SupportPage from "@/pages/support";
 import AdminSupportPage from "@/pages/admin/support";
 import AdminSecurity from "@/pages/admin/security";
+import AdminRewards from "@/pages/admin/rewards";
+import RewardsPage from "@/pages/rewards";
+import UserSecurity from "@/pages/account/security";
 import SellerTools from "@/pages/seller/tools";
 import SellerLinks from "@/pages/seller/links";
 import SellerAnalytics from "@/pages/seller/analytics";
@@ -91,6 +94,7 @@ function AppRoutes() {
       <Route path="/admin/faqs" component={AdminFaqs} />
       <Route path="/admin/support" component={AdminSupportPage} />
       <Route path="/admin/security" component={AdminSecurity} />
+      <Route path="/admin/rewards" component={AdminRewards} />
 
       {/* All other pages — inside AppLayout */}
       <Route>
@@ -102,6 +106,8 @@ function AppRoutes() {
             <Route path="/affiliate" component={Affiliate} />
             <Route path="/coupons" component={Coupons} />
             <Route path="/gamification" component={GamificationPage} />
+            <Route path="/rewards" component={() => <ProtectedRoute component={RewardsPage} />} />
+            <Route path="/account/security" component={() => <ProtectedRoute component={UserSecurity} />} />
             <Route path="/blog/:slug" component={BlogPost} />
             <Route path="/blog" component={BlogList} />
             <Route path="/huong-dan/:slug" component={GuideDetail} />

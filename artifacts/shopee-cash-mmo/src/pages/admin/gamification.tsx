@@ -13,7 +13,7 @@ function authH(): Record<string, string> {
 interface Mission {
   id: number; title: string; description: string; type: string;
   category: string; targetValue: number; rewardXp: number; rewardCoins: number;
-  isActive: boolean; sortOrder: number;
+  isActive: boolean; sortOrder: number; targetRole: string;
   ctaUrl?: string | null; ctaLabel?: string | null;
   instructions?: string | null; iconEmoji?: string | null;
 }
@@ -31,7 +31,14 @@ const CAT_LABELS: Record<string, { label: string; emoji: string; color: string }
 const EMPTY_FORM = {
   title: "", description: "", type: "daily", category: "link",
   targetValue: 1, rewardXp: 50, rewardCoins: 30, isActive: true, sortOrder: 0,
+  targetRole: "all",
   ctaUrl: "", ctaLabel: "", instructions: "", iconEmoji: "",
+};
+
+const ROLE_TARGET_LABELS: Record<string, { label: string; color: string }> = {
+  all:     { label: "Tất cả",  color: "bg-blue-100 text-blue-700" },
+  shopper: { label: "Shopper", color: "bg-green-100 text-green-700" },
+  seller:  { label: "Seller",  color: "bg-purple-100 text-purple-700" },
 };
 
 export default function AdminGamification() {
@@ -69,6 +76,7 @@ export default function AdminGamification() {
       title: m.title, description: m.description, type: m.type, category: m.category,
       targetValue: m.targetValue, rewardXp: m.rewardXp, rewardCoins: m.rewardCoins,
       isActive: m.isActive, sortOrder: m.sortOrder,
+      targetRole: m.targetRole ?? "all",
       ctaUrl: m.ctaUrl ?? "", ctaLabel: m.ctaLabel ?? "",
       instructions: m.instructions ?? "", iconEmoji: m.iconEmoji ?? "",
     });
@@ -175,8 +183,8 @@ export default function AdminGamification() {
                 </div>
               </div>
 
-              {/* Row: category, target, rewards */}
-              <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+              {/* Row: category, targetRole, target, rewards */}
+              <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
                 <div>
                   <label className="text-xs text-gray-600 mb-1 block">Danh mục</label>
                   <select value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
@@ -188,6 +196,15 @@ export default function AdminGamification() {
                     <option value="share">📣 Chia sẻ</option>
                     <option value="promo">📢 Quảng bá</option>
                     <option value="custom">🎯 Tuỳ chỉnh</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs text-gray-600 mb-1 block">Đối tượng</label>
+                  <select value={form.targetRole} onChange={e => setForm(f => ({ ...f, targetRole: e.target.value }))}
+                    className="w-full text-sm border border-gray-200 rounded-lg px-2 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-orange-300">
+                    <option value="all">👥 Tất cả</option>
+                    <option value="shopper">🛍️ Shopper</option>
+                    <option value="seller">🏪 Seller</option>
                   </select>
                 </div>
                 <div>
@@ -299,6 +316,11 @@ export default function AdminGamification() {
                         <span className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${cat.color}`}>{cat.label}</span>
                         {m.ctaUrl && <span className="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700 flex items-center gap-1"><Link2 className="w-2.5 h-2.5" /> có link</span>}
                         {m.instructions && <span className="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-700 flex items-center gap-1"><FileText className="w-2.5 h-2.5" /> hướng dẫn</span>}
+                        {m.targetRole && m.targetRole !== "all" && (
+                          <span className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${ROLE_TARGET_LABELS[m.targetRole]?.color ?? "bg-gray-100 text-gray-600"}`}>
+                            {ROLE_TARGET_LABELS[m.targetRole]?.label ?? m.targetRole}
+                          </span>
+                        )}
                       </div>
                       <p className="text-xs text-gray-500 mt-0.5">{m.description}</p>
                       {m.ctaUrl && (

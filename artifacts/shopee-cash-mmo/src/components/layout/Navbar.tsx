@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Wallet, LogOut, LayoutDashboard, Megaphone, User, Link2, ShoppingCart, Tag, Home, ShoppingBag, Trophy, BookOpen, Wrench, GraduationCap, Heart, Headphones, BarChart2, Banknote, Bell, Store } from "lucide-react";
+import { Wallet, LogOut, LayoutDashboard, Megaphone, User, Link2, ShoppingCart, Tag, Home, ShoppingBag, Trophy, BookOpen, Wrench, GraduationCap, Heart, Headphones, BarChart2, Banknote, Bell, Store, Gift, Shield } from "lucide-react";
 import { useEffect, useState } from "react";
 
 function ShopeeIcon({ size = 16 }: { size?: number }) {
@@ -60,6 +60,7 @@ export function Navbar() {
     { href: "/", label: "Trang chủ", icon: Home },
     { href: "/affiliate", label: "Hoàn tiền", icon: Link2 },
     { href: "/coupons", label: "Mã giảm giá", icon: Tag },
+    { href: "/rewards", label: "Đổi thưởng XP", icon: Gift },
     { href: "/blog", label: "Blog", icon: BookOpen },
     { href: "/huong-dan", label: "Hướng dẫn", icon: GraduationCap },
     { href: "/wallet", label: "Ví tiền", icon: Wallet },
@@ -82,6 +83,7 @@ export function Navbar() {
     { href: "/seller/orders", label: "Đơn hàng", icon: ShoppingBag },
     { href: "/seller/withdrawals", label: "Rút tiền", icon: Banknote },
     { href: "/seller/tools", label: "Công cụ", icon: Wrench },
+    { href: "/rewards", label: "Đổi thưởng XP", icon: Gift },
   ];
 
   const links = isSeller ? sellerLinks : isAuthenticated ? shopperLinks : guestLinks;
@@ -192,6 +194,12 @@ export function Navbar() {
                         <span>Ví & Rút tiền</span>
                       </Link>
                     </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/account/security" className="w-full cursor-pointer flex items-center">
+                        <Shield className="mr-2 h-4 w-4 text-orange-500" />
+                        <span>Bảo mật & 2FA</span>
+                      </Link>
+                    </DropdownMenuItem>
                   </>
                 ) : (
                   <>
@@ -223,6 +231,12 @@ export function Navbar() {
                       <Link href="/profile" className="w-full cursor-pointer flex items-center">
                         <User className="mr-2 h-4 w-4" />
                         <span>Tài khoản</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/account/security" className="w-full cursor-pointer flex items-center">
+                        <Shield className="mr-2 h-4 w-4 text-orange-500" />
+                        <span>Bảo mật & 2FA</span>
                       </Link>
                     </DropdownMenuItem>
                   </>

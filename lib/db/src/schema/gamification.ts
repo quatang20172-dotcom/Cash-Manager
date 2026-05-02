@@ -25,6 +25,7 @@ export const missionTemplatesTable = pgTable("mission_templates", {
   rewardCoins: integer("reward_coins").notNull().default(30),
   isActive: boolean("is_active").notNull().default(true),
   sortOrder: integer("sort_order").notNull().default(0),
+  targetRole: text("target_role").notNull().default("all"), // all | shopper | seller
   ctaUrl: text("cta_url"),               // optional link button (e.g. https://shopee.vn/...)
   ctaLabel: text("cta_label"),           // button label (e.g. "Mở Shopee", "Chia sẻ Facebook")
   instructions: text("instructions"),    // detailed step-by-step guide (markdown-ish, plain text shown with line breaks)

@@ -4,7 +4,7 @@ import { Loader } from "@/components/ui/loader";
 import {
   LayoutDashboard, Users, CreditCard, ShoppingBag, Tag,
   Settings, LogOut, ChevronRight, Shield, BarChart3, Bell, Trophy, BookOpen,
-  GraduationCap, HelpCircle, Headphones
+  GraduationCap, HelpCircle, Headphones, Gift
 } from "lucide-react";
 
 const NAV = [
@@ -15,6 +15,7 @@ const NAV = [
   { href: "/admin/coupons", label: "Mã giảm giá", icon: Tag },
   { href: "/admin/activity", label: "Thông báo ảo", icon: Bell },
   { href: "/admin/gamification", label: "Nhiệm vụ & XP", icon: Trophy },
+  { href: "/admin/rewards", label: "Cửa hàng thưởng", icon: Gift },
   { href: "/admin/blog", label: "Blog", icon: BookOpen },
   { href: "/admin/guides", label: "Hướng dẫn", icon: GraduationCap },
   { href: "/admin/faqs", label: "FAQ", icon: HelpCircle },

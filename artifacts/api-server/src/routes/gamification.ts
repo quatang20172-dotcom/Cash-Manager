@@ -1,6 +1,6 @@
 import { Router } from "express";
-import { db, userGamificationTable, missionTemplatesTable, userDailyMissionsTable, spinResultsTable, affiliateLinksTable, usersTable } from "@workspace/db";
-import { eq, and, desc, asc, sql, inArray } from "drizzle-orm";
+import { db, userGamificationTable, missionTemplatesTable, userDailyMissionsTable, spinResultsTable, affiliateLinksTable, usersTable, rewardItemsTable, rewardRedemptionsTable } from "@workspace/db";
+import { eq, and, desc, asc, sql, inArray, or } from "drizzle-orm";
 import { requireAuth, type AuthRequest } from "../middlewares/auth";
 import { logger } from "../lib/logger";
 
@@ -124,7 +124,7 @@ router.get("/spin-rewards", (_req, res) => {
 // GET /api/gamification/status
 router.get("/status", requireAuth, async (req: AuthRequest, res) => {
   try {
-    const profile = await getOrCreateProfile(req.id);
+    const profile = await getOrCreateProfile(req.userId!);
     const li = calcLevel(profile.xp);
     const today = new Date().toISOString().split("T")[0];
     res.json({
@@ -153,7 +153,7 @@ router.get("/status", requireAuth, async (req: AuthRequest, res) => {
 // POST /api/gamification/checkin
 router.post("/checkin", requireAuth, async (req: AuthRequest, res) => {
   try {
-    const userId = req.id;
+    const userId = req.userId!;
     const today = new Date().toISOString().split("T")[0];
     const yesterday = new Date(Date.now() - 86_400_000).toISOString().split("T")[0];
 
@@ -211,7 +211,8 @@ router.post("/checkin", requireAuth, async (req: AuthRequest, res) => {
 // GET /api/gamification/missions
 router.get("/missions", requireAuth, async (req: AuthRequest, res) => {
   try {
-    const userId = req.id;
+    const userId = req.userId!;
+    const userRole = req.userRole ?? "shopper"; // shopper | seller | admin
     const today = new Date().toISOString().split("T")[0];
 
     await ensureDefaultMissions();
@@ -222,8 +223,20 @@ router.get("/missions", requireAuth, async (req: AuthRequest, res) => {
       .where(and(eq(userDailyMissionsTable.userId, userId), sql`${userDailyMissionsTable.date}::text = ${today}`));
 
     if (userMissions.length === 0) {
+      // Filter by targetRole: templates marked "all" always included;
+      // role-specific only included if it matches the user's role.
+      const roleFilter = userRole === "admin"
+        ? eq(missionTemplatesTable.isActive, true)
+        : and(
+            eq(missionTemplatesTable.isActive, true),
+            or(
+              eq(missionTemplatesTable.targetRole, "all"),
+              eq(missionTemplatesTable.targetRole, userRole === "seller" ? "seller" : "shopper")
+            )
+          );
+
       const templates = await db.select().from(missionTemplatesTable)
-        .where(and(eq(missionTemplatesTable.isActive, true), eq(missionTemplatesTable.type, "daily")))
+        .where(and(eq(missionTemplatesTable.type, "daily"), roleFilter!))
         .orderBy(asc(missionTemplatesTable.sortOrder))
         .limit(3);
 
@@ -248,11 +261,11 @@ router.get("/missions", requireAuth, async (req: AuthRequest, res) => {
     // Get link count for today (for "link" missions)
     const [linkRow] = await db.select({ count: sql<number>`count(*)::int` })
       .from(affiliateLinksTable)
-      .where(and(eq(affiliateLinksTable.userId, userId), sql`DATE(${affiliateLinksTable.createdAt}) = CURRENT_DATE`));
+      .where(and(eq(affiliateLinksTable.userId, userId!), sql`DATE(${affiliateLinksTable.createdAt}) = CURRENT_DATE`));
     const linkCount = Number(linkRow?.count ?? 0);
 
     // Get checkin status
-    const profile = await getOrCreateProfile(userId);
+    const profile = await getOrCreateProfile(userId!);
     const checkinDone = profile.lastCheckinDate === today ? 1 : 0;
 
     const result = await Promise.all(userMissions.map(async um => {
@@ -300,7 +313,7 @@ router.get("/missions", requireAuth, async (req: AuthRequest, res) => {
 // POST /api/gamification/missions/:id/claim
 router.post("/missions/:id/claim", requireAuth, async (req: AuthRequest, res) => {
   try {
-    const userId = req.id;
+    const userId = req.userId!;
     const missionId = parseInt(req.params.id, 10);
 
     const [mission] = await db.select().from(userDailyMissionsTable)
@@ -332,7 +345,7 @@ router.post("/missions/:id/claim", requireAuth, async (req: AuthRequest, res) =>
 // POST /api/gamification/spin
 router.post("/spin", requireAuth, async (req: AuthRequest, res) => {
   try {
-    const userId = req.id;
+    const userId = req.userId!;
     const today = new Date().toISOString().split("T")[0];
 
     const profile = await getOrCreateProfile(userId);
@@ -395,6 +408,140 @@ router.post("/spin", requireAuth, async (req: AuthRequest, res) => {
   }
 });
 
+// ── REWARD SHOP (User) ─────────────────────────────────────────────
+
+// GET /api/gamification/rewards
+router.get("/rewards", requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const userRole = req.userRole ?? "shopper";
+    const roleFilter = userRole === "admin"
+      ? eq(rewardItemsTable.isActive, true)
+      : and(
+          eq(rewardItemsTable.isActive, true),
+          or(eq(rewardItemsTable.roleTarget, "all"), eq(rewardItemsTable.roleTarget, userRole === "seller" ? "seller" : "shopper"))
+        );
+    const items = await db.select().from(rewardItemsTable)
+      .where(roleFilter!)
+      .orderBy(asc(rewardItemsTable.sortOrder), asc(rewardItemsTable.id));
+    res.json(items);
+  } catch (err) {
+    logger.error({ err }, "Failed to list reward items");
+    res.status(500).json({ message: "Lỗi máy chủ" });
+  }
+});
+
+// GET /api/gamification/redemptions — user's own history
+router.get("/redemptions", requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const userId = req.userId!;
+    const rows = await db.select({
+      id: rewardRedemptionsTable.id,
+      xpSpent: rewardRedemptionsTable.xpSpent,
+      status: rewardRedemptionsTable.status,
+      redeemedAt: rewardRedemptionsTable.redeemedAt,
+      itemTitle: rewardItemsTable.title,
+      itemEmoji: rewardItemsTable.iconEmoji,
+      itemType: rewardItemsTable.itemType,
+    })
+      .from(rewardRedemptionsTable)
+      .innerJoin(rewardItemsTable, eq(rewardRedemptionsTable.itemId, rewardItemsTable.id))
+      .where(eq(rewardRedemptionsTable.userId, userId))
+      .orderBy(desc(rewardRedemptionsTable.redeemedAt))
+      .limit(50);
+    res.json(rows);
+  } catch (err) {
+    logger.error({ err }, "Failed to list redemptions");
+    res.status(500).json({ message: "Lỗi máy chủ" });
+  }
+});
+
+// POST /api/gamification/rewards/:id/redeem
+router.post("/rewards/:id/redeem", requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const userId = req.userId!;
+    const itemId = parseInt(req.params.id, 10);
+    if (!Number.isFinite(itemId)) { res.status(400).json({ message: "ID không hợp lệ" }); return; }
+
+    const { pool: pgPool } = await import("@workspace/db");
+    const client = await pgPool.connect();
+    try {
+      await client.query("BEGIN");
+
+      const { rows: itemRows } = await client.query(
+        "SELECT * FROM reward_items WHERE id = $1 AND is_active = true FOR UPDATE",
+        [itemId]
+      );
+      if (itemRows.length === 0) { await client.query("ROLLBACK"); res.status(404).json({ message: "Phần thưởng không tồn tại hoặc đã ngưng" }); return; }
+      const item = itemRows[0];
+
+      // Role check
+      if (item.role_target !== "all" && item.role_target !== (req.userRole ?? "shopper")) {
+        await client.query("ROLLBACK");
+        res.status(403).json({ message: "Phần thưởng này không dành cho vai trò của bạn" }); return;
+      }
+
+      // Stock check
+      if (item.stock !== null && item.stock <= 0) {
+        await client.query("ROLLBACK");
+        res.status(400).json({ message: "Phần thưởng đã hết hàng" }); return;
+      }
+
+      // XP check
+      const { rows: profileRows } = await client.query(
+        "SELECT xp FROM user_gamification WHERE user_id = $1 FOR UPDATE",
+        [userId]
+      );
+      if (profileRows.length === 0) { await client.query("ROLLBACK"); res.status(400).json({ message: "Chưa có hồ sơ gamification" }); return; }
+      const currentXp = Number(profileRows[0].xp);
+      const xpCost = Number(item.xp_cost);
+      if (currentXp < xpCost) {
+        await client.query("ROLLBACK");
+        res.status(400).json({ message: `Không đủ XP. Cần ${xpCost.toLocaleString("vi-VN")} XP, bạn có ${currentXp.toLocaleString("vi-VN")} XP` }); return;
+      }
+
+      // Deduct XP
+      await client.query("UPDATE user_gamification SET xp = xp - $1 WHERE user_id = $2", [xpCost, userId]);
+
+      // Decrement stock
+      if (item.stock !== null) {
+        await client.query("UPDATE reward_items SET stock = stock - 1 WHERE id = $1", [itemId]);
+      }
+
+      // Grant spin tickets if item type is spin_ticket
+      if (item.item_type === "spin_ticket") {
+        const tickets = Number(item.metadata ? JSON.parse(item.metadata).tickets ?? 1 : 1);
+        await client.query("UPDATE user_gamification SET spin_tickets = spin_tickets + $1 WHERE user_id = $2", [tickets, userId]);
+      }
+
+      // Create redemption record
+      const { rows: redemptionRows } = await client.query(
+        "INSERT INTO reward_redemptions (user_id, item_id, xp_spent, status) VALUES ($1, $2, $3, 'fulfilled') RETURNING id",
+        [userId, itemId, xpCost]
+      );
+
+      await client.query("COMMIT");
+
+      logger.info({ userId, itemId, xpCost, itemTitle: item.title }, "reward redeemed");
+      res.json({
+        success: true,
+        redemptionId: redemptionRows[0].id,
+        xpSpent: xpCost,
+        xpRemaining: currentXp - xpCost,
+        itemTitle: item.title,
+        itemType: item.item_type,
+      });
+    } catch (innerErr) {
+      await client.query("ROLLBACK").catch(() => {});
+      throw innerErr;
+    } finally {
+      client.release();
+    }
+  } catch (err) {
+    logger.error({ err }, "Failed to redeem reward");
+    res.status(500).json({ message: "Lỗi máy chủ khi đổi thưởng" });
+  }
+});
+
 // ── ADMIN ─────────────────────────────────────────────────────────
 
 router.get("/admin/missions", requireAuth, async (req: AuthRequest, res) => {
@@ -423,6 +570,9 @@ function sanitizeMissionPayload(body: any): { ok: true; data: any } | { ok: fals
   if (!ALLOWED_TYPES.has(type)) return { ok: false, message: "Loại nhiệm vụ không hợp lệ" };
   const category = String(body?.category ?? "");
   if (!ALLOWED_CATEGORIES.has(category)) return { ok: false, message: "Danh mục không hợp lệ" };
+
+  const targetRole = String(body?.targetRole ?? "all");
+  if (!["all", "shopper", "seller"].includes(targetRole)) return { ok: false, message: "targetRole phải là all | shopper | seller" };
 
   const num = (v: any, def: number) => {
     const n = Number(v);
@@ -463,7 +613,7 @@ function sanitizeMissionPayload(body: any): { ok: true; data: any } | { ok: fals
     data: {
       title, description, type, category, targetValue, rewardXp, rewardCoins,
       isActive: body?.isActive !== false,
-      sortOrder, ctaUrl, ctaLabel, instructions, iconEmoji,
+      sortOrder, targetRole, ctaUrl, ctaLabel, instructions, iconEmoji,
     },
   };
 }
@@ -505,6 +655,116 @@ router.delete("/admin/missions/:id", requireAuth, async (req: AuthRequest, res) 
     res.status(204).send();
   } catch (err) {
     logger.error({ err }, "Failed to delete admin mission");
+    res.status(500).json({ message: "Lỗi máy chủ" });
+  }
+});
+
+// ── ADMIN: Reward Items ───────────────────────────────────────────
+
+router.get("/admin/rewards", requireAuth, async (req: AuthRequest, res) => {
+  if (!adminOnly(req, res)) return;
+  try {
+    const items = await db.select().from(rewardItemsTable)
+      .orderBy(asc(rewardItemsTable.sortOrder), asc(rewardItemsTable.id));
+    res.json(items);
+  } catch (err) {
+    logger.error({ err }, "Failed to list admin reward items");
+    res.status(500).json({ message: "Lỗi máy chủ" });
+  }
+});
+
+function sanitizeRewardPayload(body: any): { ok: true; data: any } | { ok: false; message: string } {
+  const title = String(body?.title ?? "").trim();
+  if (title.length === 0 || title.length > 200) return { ok: false, message: "Tên phải có 1-200 ký tự" };
+  const description = String(body?.description ?? "").trim();
+  if (description.length === 0 || description.length > 500) return { ok: false, message: "Mô tả phải có 1-500 ký tự" };
+  const num = (v: any, def: number) => { const n = Number(v); return Number.isFinite(n) ? n : def; };
+  const xpCost = Math.max(1, Math.floor(num(body?.xpCost, 100)));
+  const roleTarget = String(body?.roleTarget ?? "all");
+  if (!["all", "shopper", "seller"].includes(roleTarget)) return { ok: false, message: "roleTarget phải là all | shopper | seller" };
+  const itemType = String(body?.itemType ?? "voucher");
+  if (!["badge", "voucher", "feature", "cosmetic", "spin_ticket"].includes(itemType)) return { ok: false, message: "itemType không hợp lệ" };
+  const stockRaw = body?.stock == null || body?.stock === "" ? null : Math.max(0, Math.floor(num(body.stock, 0)));
+  const sortOrder = Math.floor(num(body?.sortOrder, 0));
+  const iconEmojiRaw = String(body?.iconEmoji ?? "").trim();
+  const iconEmoji = iconEmojiRaw.length > 0 ? iconEmojiRaw.slice(0, 8) : null;
+  const metadataRaw = body?.metadata == null ? null : String(body.metadata).trim();
+  return {
+    ok: true,
+    data: {
+      title, description, xpCost, roleTarget, itemType,
+      stock: stockRaw,
+      isActive: body?.isActive !== false,
+      sortOrder, iconEmoji,
+      metadata: metadataRaw,
+    },
+  };
+}
+
+router.post("/admin/rewards", requireAuth, async (req: AuthRequest, res) => {
+  if (!adminOnly(req, res)) return;
+  const v = sanitizeRewardPayload(req.body);
+  if (!v.ok) return res.status(400).json({ message: v.message });
+  try {
+    const [created] = await db.insert(rewardItemsTable).values(v.data).returning();
+    res.status(201).json(created);
+  } catch (err) {
+    logger.error({ err }, "Failed to create reward item");
+    res.status(500).json({ message: "Lỗi máy chủ" });
+  }
+});
+
+router.put("/admin/rewards/:id", requireAuth, async (req: AuthRequest, res) => {
+  if (!adminOnly(req, res)) return;
+  const id = parseInt(req.params.id, 10);
+  if (!Number.isFinite(id)) return res.status(400).json({ message: "ID không hợp lệ" });
+  const v = sanitizeRewardPayload(req.body);
+  if (!v.ok) return res.status(400).json({ message: v.message });
+  try {
+    const [updated] = await db.update(rewardItemsTable).set(v.data).where(eq(rewardItemsTable.id, id)).returning();
+    if (!updated) return res.status(404).json({ message: "Không tìm thấy" });
+    res.json(updated);
+  } catch (err) {
+    logger.error({ err }, "Failed to update reward item");
+    res.status(500).json({ message: "Lỗi máy chủ" });
+  }
+});
+
+router.delete("/admin/rewards/:id", requireAuth, async (req: AuthRequest, res) => {
+  if (!adminOnly(req, res)) return;
+  const id = parseInt(req.params.id, 10);
+  try {
+    await db.delete(rewardItemsTable).where(eq(rewardItemsTable.id, id));
+    res.status(204).send();
+  } catch (err) {
+    logger.error({ err }, "Failed to delete reward item");
+    res.status(500).json({ message: "Lỗi máy chủ" });
+  }
+});
+
+// GET /api/gamification/admin/redemptions
+router.get("/admin/redemptions", requireAuth, async (req: AuthRequest, res) => {
+  if (!adminOnly(req, res)) return;
+  try {
+    const rows = await db.select({
+      id: rewardRedemptionsTable.id,
+      userId: rewardRedemptionsTable.userId,
+      xpSpent: rewardRedemptionsTable.xpSpent,
+      status: rewardRedemptionsTable.status,
+      redeemedAt: rewardRedemptionsTable.redeemedAt,
+      itemTitle: rewardItemsTable.title,
+      itemType: rewardItemsTable.itemType,
+      userName: usersTable.name,
+      userEmail: usersTable.email,
+    })
+      .from(rewardRedemptionsTable)
+      .innerJoin(rewardItemsTable, eq(rewardRedemptionsTable.itemId, rewardItemsTable.id))
+      .innerJoin(usersTable, eq(rewardRedemptionsTable.userId, usersTable.id))
+      .orderBy(desc(rewardRedemptionsTable.redeemedAt))
+      .limit(200);
+    res.json(rows);
+  } catch (err) {
+    logger.error({ err }, "Failed to list admin redemptions");
     res.status(500).json({ message: "Lỗi máy chủ" });
   }
 });

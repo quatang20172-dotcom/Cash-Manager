@@ -54,9 +54,12 @@ A cashback platform connecting Vietnamese shoppers and sellers on Shopee.
 - `platform_settings` — key/value config store (commission rates, API keys, notification settings)
 - `commission_tiers` — per-platform SHARE-BASED commission split. Columns `system_percent / ref_l1_percent / ref_l2_percent / end_user_percent` are % SHARES of whatever commission a sale earns from the platform (must sum to 100, enforced by DB CHECK `commission_tiers_sum_chk`). `total_percent` is an informational reference rate (e.g. Shopee ~12%) used only for UI preview. Default seed: 70/15/10/5 for endUser/system/L1/L2 across all platforms. Admin UI at `/admin/settings` is a table editor with live preview showing effective % per tier given the reference rate. Endpoints: `GET/PUT /api/admin/commission-tiers`, `GET /api/admin/commission-tiers/preview?platform=&commissionPercent=&orderAmount=` returns the per-tier VND/% distribution for a given commission rate and order amount.
 - `user_gamification` — XP, level, coins, streak, spin tickets per user
-- `mission_templates` — daily mission definitions (category, target, XP/coin reward, optional `cta_url`/`cta_label`/`instructions`/`icon_emoji` for promo-style missions with attached link + step-by-step guide)
+- `mission_templates` — daily mission definitions (category, target, XP/coin reward, optional `cta_url`/`cta_label`/`instructions`/`icon_emoji` for promo-style missions; `targetRole` enum `all/shopper/seller` controls who gets assigned)
 - `user_daily_missions` — per-user daily mission instances with progress tracking
 - `spin_results` — history of lucky wheel spins per user
+- `reward_items` — XP shop items (name, description, xpCost, type enum `voucher/ticket/badge/subscription`, value, stock, isActive)
+- `reward_redemptions` — user redemption records (userId, itemId, xpSpent, status enum `pending/fulfilled/cancelled`, redeemedAt)
+- `user_2fa_sessions` — TOTP 2FA session tokens for regular users (10-min TTL, prefix `u2fa_`)
 - `blog_categories` — blog category definitions with color labels
 - `blog_posts` — blog posts with title, slug, content (markdown), excerpt, cover image, status (draft/published/archived), author, category, view count
 
@@ -72,7 +75,8 @@ A cashback platform connecting Vietnamese shoppers and sellers on Shopee.
 - `/api/otp/*` — request/verify OTP for wallet operations (24h session token)
 - `/api/admin/*` — admin-only: dashboard stats, users CRUD, withdrawals approval, orders/links, platform settings (requires role=admin)
 - `/api/activity/*` — fake activity notifications (GET feed, admin CRUD)
-- `/api/gamification/*` — status, checkin, missions, mission claim, spin wheel, leaderboard, admin mission CRUD
+- `/api/gamification/*` — status, checkin, missions (filtered by targetRole), mission claim, spin wheel, leaderboard, admin mission CRUD; `GET /rewards`, `POST /rewards/:id/redeem` (requireUser2fa gate for xpCost ≥ 1000), `GET /redemptions`; admin: `GET/POST/PATCH/DELETE /admin/rewards`, `GET /admin/redemptions`
+- `/api/user/security/*` — user TOTP 2FA: `GET /status`, `POST /2fa/setup` (returns QR + secret), `POST /2fa/enable`, `POST /2fa/verify` (issues `u2fa_` session token), `POST /2fa/disable`
 - `/api/blog/posts` — list published posts (paginated, category filter)
 - `/api/blog/posts/:slug` — get single published post (increments view count)
 - `/api/blog/categories` — list categories
@@ -100,7 +104,10 @@ A cashback platform connecting Vietnamese shoppers and sellers on Shopee.
 - `/admin/orders` — orders table + affiliate links table (tab-based)
 - `/admin/settings` — platform settings grouped by category (commission/payment/affiliate/notification/general)
 - `/admin/activity` — manage fake activity notification templates
-- `/admin/gamification` — manage mission templates (CRUD, toggle active, set rewards)
+- `/admin/gamification` — manage mission templates (CRUD, toggle active, set rewards, targetRole badge + dropdown filter: Tất cả / Shopper / Seller)
+- `/admin/rewards` — XP reward shop admin: item CRUD table + "Lịch sử đổi" tab for all redemptions
+- `/rewards` — user XP shop: browse reward items (filter by type), redeem with XP, view redemption history; 2FA prompt auto-triggers for items costing ≥ 1000 XP
+- `/account/security` — user TOTP 2FA settings: enable/disable 2FA, QR setup wizard, session token management
 - `/gamification` — user gamification dashboard: level/XP card, check-in calendar, daily missions, lucky spin wheel, leaderboard
 - `/blog` — public blog listing (featured post hero, category filter tabs, grid cards, search)
 - `/blog/:slug` — blog post detail with full markdown rendering (react-markdown)
