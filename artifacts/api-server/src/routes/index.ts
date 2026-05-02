@@ -12,6 +12,7 @@ import statsRouter from "./stats";
 import userRouter from "./user";
 import otpRouter from "./otp";
 import adminRouter from "./admin";
+import couponsRouter from "./coupons";
 
 const router: IRouter = Router();
 
@@ -28,5 +29,6 @@ router.use("/stats", statsRouter);
 router.use("/user", userRouter);
 router.use("/otp", otpRouter);
 router.use("/admin", adminRouter);
+router.use("/coupons", couponsRouter);
 
 export default router;

@@ -79,7 +79,30 @@ interface AffiliateLink {
 }
 
 function getToken() {
-  return localStorage.getItem("scm_token");
+  return localStorage.getItem("token");
+}
+
+function copyToClipboard(text: string): boolean {
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;opacity:0";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  } catch { return false; }
+}
+
+async function smartCopy(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return copyToClipboard(text);
+  }
 }
 
 function getSavedPhone(): string {
@@ -108,15 +131,44 @@ function detectPlatformClient(url: string): string {
   }
 }
 
+function ShopeeIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <rect width="24" height="24" rx="5" fill="#EE4D2D"/>
+      <path d="M12 4C9.8 4 8 5.8 8 8H6.5C6.2 8 6 8.2 6 8.5L5.5 18C5.5 18.3 5.7 18.5 6 18.5H18C18.3 18.5 18.5 18.3 18.5 18L18 8.5C18 8.2 17.8 8 17.5 8H16C16 5.8 14.2 4 12 4ZM12 5.5C13.4 5.5 14.5 6.6 14.5 8H9.5C9.5 6.6 10.6 5.5 12 5.5ZM12 11C11 11 10.5 11.7 10.5 12.5C10.5 13.3 11 14 12 14C13 14 13.5 13.3 13.5 12.5C13.5 11.7 13 11 12 11Z" fill="white"/>
+    </svg>
+  );
+}
+function LazadaIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <rect width="24" height="24" rx="5" fill="#0F146D"/>
+      <text x="12" y="16" textAnchor="middle" fill="white" fontSize="7" fontWeight="bold">Lzd</text>
+    </svg>
+  );
+}
+function TikTokIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <rect width="24" height="24" rx="5" fill="#010101"/>
+      <path d="M16.5 9.2C15.8 9.2 15.2 8.9 14.8 8.4V13C14.8 14.9 13.2 16.5 11.3 16.5C9.4 16.5 7.8 14.9 7.8 13C7.8 11.1 9.4 9.5 11.3 9.5C11.5 9.5 11.6 9.5 11.8 9.6V11.3C11.6 11.3 11.5 11.2 11.3 11.2C10.4 11.2 9.7 11.9 9.7 12.8C9.7 13.7 10.4 14.4 11.3 14.4C12.2 14.4 12.9 13.7 12.9 12.8V7H14.8C14.8 8.2 15.5 9.2 16.5 9.2Z" fill="white"/>
+    </svg>
+  );
+}
+
 function PlatformBadge({ platform }: { platform: string }) {
-  const map: Record<string, { label: string; className: string }> = {
-    shopee: { label: "Shopee 12%", className: "bg-orange-100 text-orange-700 border-orange-200" },
-    lazada: { label: "Lazada 10%", className: "bg-blue-100 text-blue-700 border-blue-200" },
-    tiktok: { label: "TikTok 9%", className: "bg-gray-100 text-gray-700 border-gray-200" },
-    unknown: { label: "Không rõ", className: "bg-gray-100 text-gray-500 border-gray-200" },
+  const map: Record<string, { label: string; className: string; icon: React.ReactNode }> = {
+    shopee: { label: "Shopee 12%", className: "bg-orange-100 text-orange-700 border-orange-200", icon: <ShopeeIcon size={12} /> },
+    lazada: { label: "Lazada 10%", className: "bg-blue-100 text-blue-700 border-blue-200", icon: <LazadaIcon size={12} /> },
+    tiktok: { label: "TikTok 9%", className: "bg-gray-100 text-gray-700 border-gray-200", icon: <TikTokIcon size={12} /> },
+    unknown: { label: "Không rõ", className: "bg-gray-100 text-gray-500 border-gray-200", icon: null },
   };
-  const { label, className } = map[platform] ?? map.unknown;
-  return <Badge variant="outline" className={`text-[10px] font-semibold ${className}`}>{label}</Badge>;
+  const { label, className, icon } = map[platform] ?? map.unknown;
+  return (
+    <Badge variant="outline" className={`text-[10px] font-semibold flex items-center gap-1 ${className}`}>
+      {icon}{label}
+    </Badge>
+  );
 }
 
 function ProductCard({
@@ -224,11 +276,8 @@ function SavedLinkCard({ link }: { link: AffiliateLink }) {
   const trackingUrl = getTrackingUrl(link.trackingCode);
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(trackingUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {}
+    const ok = await smartCopy(trackingUrl);
+    if (ok) { setCopied(true); setTimeout(() => setCopied(false), 2000); }
   };
 
   const handleShare = async () => {
@@ -239,7 +288,7 @@ function SavedLinkCard({ link }: { link: AffiliateLink }) {
       try { await navigator.share({ title: "ShopeeCash — Link hoàn tiền", text, url: trackingUrl }); return; }
       catch {}
     }
-    await navigator.clipboard.writeText(trackingUrl);
+    await smartCopy(trackingUrl);
   };
 
   return (
@@ -457,14 +506,9 @@ export default function Affiliate() {
       const data = await res.json();
       if (!res.ok) { toast({ title: "Lỗi", description: data.message, variant: "destructive" }); return; }
 
-      try {
-        const base = window.location.origin;
-        const basePath = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
-        await navigator.clipboard.writeText(`${base}${basePath}/api/affiliate/go/${data.trackingCode}`);
-        toast({ title: "✅ Link đã tạo & sao chép!", description: product.productTitle?.slice(0, 40) ?? "" });
-      } catch {
-        toast({ title: "✅ Link đã tạo thành công!" });
-      }
+      const trackUrl = `${window.location.origin}${(import.meta.env.BASE_URL ?? "").replace(/\/$/, "")}/api/affiliate/go/${data.trackingCode}`;
+      await smartCopy(trackUrl);
+      toast({ title: "✅ Link đã tạo & sao chép!", description: product.productTitle?.slice(0, 40) ?? "" });
 
       setMyLinks(prev => [data, ...prev]);
     } catch {
@@ -518,12 +562,8 @@ export default function Affiliate() {
         return;
       }
 
-      try {
-        await navigator.clipboard.writeText(getTrackingUrl(data.trackingCode));
-        toast({ title: "✅ Link đã tạo & sao chép!", description: "Dán và chia sẻ ngay!" });
-      } catch {
-        toast({ title: "✅ Link đã tạo thành công!" });
-      }
+      await smartCopy(getTrackingUrl(data.trackingCode));
+      toast({ title: "✅ Link đã tạo & sao chép!", description: "Dán và chia sẻ ngay!" });
 
       setMyLinks(prev => [data, ...prev]);
       setPreview(null);
@@ -654,14 +694,18 @@ export default function Affiliate() {
           </div>
         </div>
 
-        {/* Supported platforms */}
-        <div className="px-4 pb-3 flex items-center gap-2 text-xs text-gray-400">
-          <span>Hỗ trợ:</span>
-          <span className="text-orange-500 font-medium">Shopee 12%</span>
-          <span>·</span>
-          <span className="text-blue-500 font-medium">Lazada 10%</span>
-          <span>·</span>
-          <span className="text-gray-600 font-medium">TikTok Shop 9%</span>
+        {/* Supported platforms with icons */}
+        <div className="px-4 pb-3 flex items-center gap-3 text-xs text-gray-500">
+          <span className="text-gray-400">Hỗ trợ:</span>
+          <span className="flex items-center gap-1 font-semibold text-orange-600">
+            <ShopeeIcon size={14} /> Shopee 12%
+          </span>
+          <span className="flex items-center gap-1 font-semibold text-blue-600">
+            <LazadaIcon size={14} /> Lazada 10%
+          </span>
+          <span className="flex items-center gap-1 font-semibold text-gray-700">
+            <TikTokIcon size={14} /> TikTok 9%
+          </span>
         </div>
       </div>
 

@@ -10,7 +10,32 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Wallet, ShoppingBag, LogOut, LayoutDashboard, Megaphone, User, Link2, ShoppingCart } from "lucide-react";
+import { Wallet, ShoppingBag, LogOut, LayoutDashboard, Megaphone, User, Link2, ShoppingCart, Tag, Home } from "lucide-react";
+
+function ShopeeIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="24" height="24" rx="5" fill="#EE4D2D"/>
+      <path d="M12 4C9.8 4 8 5.8 8 8H6.5C6.2 8 6 8.2 6 8.5L5.5 18C5.5 18.3 5.7 18.5 6 18.5H18C18.3 18.5 18.5 18.3 18.5 18L18 8.5C18 8.2 17.8 8 17.5 8H16C16 5.8 14.2 4 12 4ZM12 5.5C13.4 5.5 14.5 6.6 14.5 8H9.5C9.5 6.6 10.6 5.5 12 5.5ZM12 11C11 11 10.5 11.7 10.5 12.5C10.5 13.3 11 14 12 14C13 14 13.5 13.3 13.5 12.5C13.5 11.7 13 11 12 11Z" fill="white"/>
+    </svg>
+  );
+}
+function LazadaIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="24" height="24" rx="5" fill="#0F146D"/>
+      <text x="12" y="16" textAnchor="middle" fill="white" fontSize="8" fontWeight="bold">Lzd</text>
+    </svg>
+  );
+}
+function TikTokIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="24" height="24" rx="5" fill="#010101"/>
+      <path d="M16.5 9.2C15.8 9.2 15.2 8.9 14.8 8.4V13C14.8 14.9 13.2 16.5 11.3 16.5C9.4 16.5 7.8 14.9 7.8 13C7.8 11.1 9.4 9.5 11.3 9.5C11.5 9.5 11.6 9.5 11.8 9.6V11.3C11.6 11.3 11.5 11.2 11.3 11.2C10.4 11.2 9.7 11.9 9.7 12.8C9.7 13.7 10.4 14.4 11.3 14.4C12.2 14.4 12.9 13.7 12.9 12.8V7H14.8C14.8 8.2 15.5 9.2 16.5 9.2Z" fill="white"/>
+    </svg>
+  );
+}
 
 export function Navbar() {
   const { user, logout, isAuthenticated } = useAuth();
@@ -18,11 +43,18 @@ export function Navbar() {
 
   const isSeller = user?.role === "seller";
 
-  // Shopper: 3 main tabs only (A+C direction)
   const shopperLinks = [
-    { href: "/", label: "Khám phá", icon: ShoppingBag },
-    { href: "/affiliate", label: "Tạo link", icon: Link2 },
-    { href: "/wallet", label: "Ví", icon: Wallet },
+    { href: "/", label: "Trang chủ", icon: Home },
+    { href: "/deals-page", label: "Deal", icon: ShoppingBag },
+    { href: "/affiliate", label: "Hoàn tiền", icon: Link2 },
+    { href: "/coupons", label: "Mã giảm giá", icon: Tag },
+    { href: "/wallet", label: "Ví tiền", icon: Wallet },
+  ];
+
+  const guestLinks = [
+    { href: "/", label: "Trang chủ", icon: Home },
+    { href: "/affiliate", label: "Hoàn tiền", icon: Link2 },
+    { href: "/coupons", label: "Mã giảm giá", icon: Tag },
   ];
 
   const sellerLinks = [
@@ -31,11 +63,16 @@ export function Navbar() {
     { href: "/seller/orders", label: "Đơn hàng", icon: ShoppingBag },
   ];
 
-  const links = isSeller ? sellerLinks : shopperLinks;
+  const links = isSeller ? sellerLinks : isAuthenticated ? shopperLinks : guestLinks;
+
+  const isActive = (href: string) => {
+    if (href === "/") return location === "/";
+    return location.startsWith(href);
+  };
 
   return (
     <nav className="sticky top-0 z-50 w-full border-b bg-white shadow-sm">
-      <div className="container mx-auto px-4 h-14 flex items-center justify-between">
+      <div className="container mx-auto px-4 h-14 flex items-center justify-between gap-2">
         {/* Logo */}
         <Link href={isSeller ? "/seller" : "/"} className="flex items-center gap-2 shrink-0">
           <div className="w-8 h-8 rounded-lg bg-orange-500 flex items-center justify-center shadow-sm">
@@ -47,50 +84,24 @@ export function Navbar() {
         </Link>
 
         {/* Center nav tabs */}
-        <div className="flex items-center gap-1">
-          {isAuthenticated ? (
-            links.map((link) => {
-              const isActive = location === link.href;
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
-                    isActive
-                      ? "bg-orange-50 text-orange-600 font-semibold"
-                      : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                  }`}
-                >
-                  <link.icon className={`h-4 w-4 ${isActive ? "text-orange-500" : ""}`} />
-                  <span className="hidden sm:inline">{link.label}</span>
-                </Link>
-              );
-            })
-          ) : (
-            /* Guest: show Khám phá + Tạo link */
-            <>
-              {[
-                { href: "/", label: "Khám phá", icon: ShoppingBag },
-                { href: "/affiliate", label: "Tạo link", icon: Link2 },
-              ].map((link) => {
-                const isActive = location === link.href;
-                return (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
-                      isActive
-                        ? "bg-orange-50 text-orange-600 font-semibold"
-                        : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                    }`}
-                  >
-                    <link.icon className={`h-4 w-4 ${isActive ? "text-orange-500" : ""}`} />
-                    <span className="hidden sm:inline">{link.label}</span>
-                  </Link>
-                );
-              })}
-            </>
-          )}
+        <div className="flex items-center gap-0.5 overflow-x-auto no-scrollbar">
+          {links.map((link) => {
+            const active = isActive(link.href);
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${
+                  active
+                    ? "bg-orange-50 text-orange-600 font-semibold"
+                    : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                }`}
+              >
+                <link.icon className={`h-4 w-4 shrink-0 ${active ? "text-orange-500" : ""}`} />
+                <span className="hidden md:inline">{link.label}</span>
+              </Link>
+            );
+          })}
         </div>
 
         {/* Right: auth */}
@@ -98,10 +109,10 @@ export function Navbar() {
           {!isAuthenticated ? (
             <div className="flex items-center gap-2">
               <Link href="/login">
-                <Button variant="ghost" size="sm">Đăng nhập</Button>
+                <Button variant="ghost" size="sm" className="text-sm">Đăng nhập</Button>
               </Link>
               <Link href="/register">
-                <Button size="sm" className="bg-orange-500 hover:bg-orange-600">Đăng ký</Button>
+                <Button size="sm" className="bg-orange-500 hover:bg-orange-600 text-sm">Đăng ký</Button>
               </Link>
             </div>
           ) : (
@@ -124,12 +135,27 @@ export function Navbar() {
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                {!isSeller && (
+                {isSeller ? (
+                  <>
+                    <DropdownMenuItem asChild>
+                      <Link href="/seller" className="w-full cursor-pointer flex items-center">
+                        <LayoutDashboard className="mr-2 h-4 w-4" />
+                        <span>Dashboard</span>
+                      </Link>
+                    </DropdownMenuItem>
+                  </>
+                ) : (
                   <>
                     <DropdownMenuItem asChild>
                       <Link href="/orders" className="w-full cursor-pointer flex items-center">
                         <ShoppingCart className="mr-2 h-4 w-4" />
                         <span>Đơn hàng</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/wallet" className="w-full cursor-pointer flex items-center">
+                        <Wallet className="mr-2 h-4 w-4" />
+                        <span>Ví tiền</span>
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
@@ -140,6 +166,25 @@ export function Navbar() {
                     </DropdownMenuItem>
                   </>
                 )}
+                <DropdownMenuSeparator />
+                {/* Platform indicators */}
+                <div className="px-2 py-1.5">
+                  <p className="text-[10px] text-gray-400 mb-1.5 font-medium">Sàn hỗ trợ</p>
+                  <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1">
+                      <ShopeeIcon size={14} />
+                      <span className="text-[10px] text-gray-500">12%</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <LazadaIcon size={14} />
+                      <span className="text-[10px] text-gray-500">10%</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <TikTokIcon size={14} />
+                      <span className="text-[10px] text-gray-500">9%</span>
+                    </div>
+                  </div>
+                </div>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={logout} className="text-red-600 focus:text-red-600 cursor-pointer">
                   <LogOut className="mr-2 h-4 w-4" />

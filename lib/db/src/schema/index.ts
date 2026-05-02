@@ -7,3 +7,4 @@ export * from "./withdrawals";
 export * from "./campaigns";
 export * from "./seller_funds";
 export * from "./affiliate_links";
+export * from "./coupons";

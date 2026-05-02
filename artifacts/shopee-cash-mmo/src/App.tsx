@@ -18,6 +18,7 @@ import SellerDashboard from "@/pages/seller-dashboard";
 import SellerCampaigns from "@/pages/seller-campaigns";
 import SellerOrders from "@/pages/seller-orders";
 import Affiliate from "@/pages/affiliate";
+import Coupons from "@/pages/coupons";
 import NotFound from "@/pages/not-found";
 import AdminDashboard from "@/pages/admin/dashboard";
 import AdminUsers from "@/pages/admin/users";
@@ -69,6 +70,7 @@ function AppRoutes() {
             <Route path="/" component={Home} />
             <Route path="/deals/:id" component={DealDetail} />
             <Route path="/affiliate" component={Affiliate} />
+            <Route path="/coupons" component={Coupons} />
 
             {/* Protected shopper routes */}
             <Route path="/orders" component={() => <ProtectedRoute component={Orders} allowedRoles={["shopper", "admin"]} />} />
