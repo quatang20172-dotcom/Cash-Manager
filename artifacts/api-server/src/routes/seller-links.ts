@@ -105,6 +105,7 @@ router.post("/", requireAuth, requireSeller, async (req: AuthRequest, res: Respo
     platform,
     cashbackPercent: String(cashbackPercent),
     shortCode,
+    source: "manual",
   }).returning();
 
   // Notify seller
@@ -196,6 +197,7 @@ router.post("/bulk", requireAuth, requireSeller, async (req: AuthRequest, res: R
         platform,
         cashbackPercent: String(PLATFORM_DEFAULTS[platform]),
         shortCode,
+        source: "bulk",
       }).returning();
       results.push(formatLink(link));
       created++;
@@ -230,14 +232,16 @@ router.get("/export", requireAuth, requireSeller, async (req: AuthRequest, res: 
       escape(String(commissionPct)),
       escape(String(commissionEarned)),
       escape(String(l.clickCount)),
+      escape(String(l.qrClickCount)),
       escape(String(l.orderCount)),
       escape(String(revenue)),
       escape(l.status),
+      escape(l.source ?? "unknown"),
       escape(l.createdAt.toISOString()),
     ].join(",");
   });
 
-  const header = "ID,Tên sản phẩm,Sàn,URL sản phẩm,Mã link (shortCode),Link rút gọn,Hoa hồng (%),Hoa hồng đã nhận (VND),Lượt click,Đơn hàng,Doanh thu (VND),Trạng thái,Ngày tạo";
+  const header = "ID,Tên sản phẩm,Sàn,URL sản phẩm,Mã link (shortCode),Link rút gọn,Hoa hồng (%),Hoa hồng đã nhận (VND),Lượt click,Click từ QR,Đơn hàng,Doanh thu (VND),Trạng thái,Nguồn tạo,Ngày tạo";
   const csv = [header, ...rows].join("\n");
 
   res.setHeader("Content-Type", "text/csv; charset=utf-8");
@@ -281,11 +285,21 @@ router.get("/r/:code", optionalAuth, async (req: Request, res: Response) => {
     return;
   }
 
-  // Increment click count asynchronously
-  db.update(sellerShopLinksTable)
-    .set({ clickCount: sql`click_count + 1` })
-    .where(eq(sellerShopLinksTable.id, link.id))
-    .catch(() => {});
+  // Increment click count asynchronously.
+  // If ?src=qr is present, also increment the qr_click_count counter.
+  // We never mutate the link's creation source — it is set once at creation time.
+  const srcParam = String(req.query.src || "");
+  if (srcParam === "qr") {
+    db.update(sellerShopLinksTable)
+      .set({ clickCount: sql`click_count + 1`, qrClickCount: sql`qr_click_count + 1` })
+      .where(eq(sellerShopLinksTable.id, link.id))
+      .catch(() => {});
+  } else {
+    db.update(sellerShopLinksTable)
+      .set({ clickCount: sql`click_count + 1` })
+      .where(eq(sellerShopLinksTable.id, link.id))
+      .catch(() => {});
+  }
 
   res.redirect(link.productUrl);
 });
@@ -394,11 +408,47 @@ router.get("/analytics", requireAuth, requireSeller, async (req: AuthRequest, re
     clicks: links.filter(l => l.platform === p).reduce((s, l) => s + l.clickCount, 0),
   }));
 
+  // QR scan clicks are tracked per-link via qrClickCount (set on any link when ?src=qr).
+  // Non-QR (direct) clicks per link = clickCount - qrClickCount.
+  // NULL source is treated the same as "manual" (pre-existing links before tagging was added).
+  const totalQrClicks = links.reduce((s, l) => s + l.qrClickCount, 0);
+
+  const manualLinks = links.filter(l => l.source === "manual" || l.source === null);
+  const bulkLinks = links.filter(l => l.source === "bulk");
+
+  const sourceBreakdown = [
+    {
+      source: "manual",
+      count: manualLinks.length,
+      // Direct (non-QR) clicks only
+      clicks: manualLinks.reduce((s, l) => s + Math.max(0, l.clickCount - l.qrClickCount), 0),
+      orders: manualLinks.reduce((s, l) => s + l.orderCount, 0),
+      revenue: manualLinks.reduce((s, l) => s + Number(l.revenue), 0),
+    },
+    {
+      source: "bulk",
+      count: bulkLinks.length,
+      clicks: bulkLinks.reduce((s, l) => s + Math.max(0, l.clickCount - l.qrClickCount), 0),
+      orders: bulkLinks.reduce((s, l) => s + l.orderCount, 0),
+      revenue: bulkLinks.reduce((s, l) => s + Number(l.revenue), 0),
+    },
+    {
+      // QR row shows clicks from QR scans across all links (regardless of creation source)
+      // Orders/revenue cannot be attributed to QR vs direct without a click_events table
+      source: "qr",
+      count: 0, // not a "link creation" source — represents the distribution channel
+      clicks: totalQrClicks,
+      orders: null as number | null,
+      revenue: null as number | null,
+    },
+  ];
+
   res.json({
-    summary: { totalLinks, activeLinks, totalClicks, totalOrders, totalRevenue, totalCommission, conversionRate },
+    summary: { totalLinks, activeLinks, totalClicks, totalOrders, totalRevenue, totalCommission, conversionRate, totalQrClicks },
     topLinks,
     trend,
     platformBreakdown,
+    sourceBreakdown,
   });
 });
 
@@ -501,6 +551,8 @@ function formatLink(l: typeof sellerShopLinksTable.$inferSelect) {
     revenue,
     commissionEarned: Math.round(revenue * commissionPercent / 100),
     status: l.status,
+    source: l.source ?? null,
+    qrClickCount: l.qrClickCount,
     createdAt: l.createdAt,
   };
 }

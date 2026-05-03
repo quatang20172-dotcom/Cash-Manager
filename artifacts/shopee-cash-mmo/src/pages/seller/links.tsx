@@ -63,6 +63,7 @@ function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) 
 
 function QrDialog({ link, shortUrl }: { link: ShopLink; shortUrl: string }) {
   const canvasId = `qr-canvas-${link.id}`;
+  const qrUrl = `${shortUrl}?src=qr`;
 
   const downloadQr = () => {
     const canvas = document.getElementById(canvasId) as HTMLCanvasElement;
@@ -90,11 +91,11 @@ function QrDialog({ link, shortUrl }: { link: ShopLink; shortUrl: string }) {
         </DialogHeader>
         <div className="flex flex-col items-center gap-4 py-2">
           <div className="p-4 bg-white rounded-2xl border border-gray-100 shadow-inner">
-            <QRCodeCanvas id={canvasId} value={shortUrl} size={200} includeMargin />
+            <QRCodeCanvas id={canvasId} value={qrUrl} size={200} includeMargin />
           </div>
-          <p className="text-xs text-gray-400 font-mono break-all text-center px-2">{shortUrl}</p>
+          <p className="text-xs text-gray-400 font-mono break-all text-center px-2">{qrUrl}</p>
           <div className="flex gap-2 w-full">
-            <CopyButton text={shortUrl} label="Copy link" />
+            <CopyButton text={qrUrl} label="Copy QR link" />
             <Button onClick={downloadQr} size="sm" className="ml-auto bg-orange-500 hover:bg-orange-600">
               <Download className="w-3.5 h-3.5 mr-1.5" /> Tải PNG
             </Button>

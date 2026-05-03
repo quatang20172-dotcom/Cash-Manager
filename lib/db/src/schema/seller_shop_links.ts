@@ -3,6 +3,7 @@ import { usersTable } from "./users";
 
 export const sellerLinkPlatformEnum = pgEnum("seller_link_platform", ["shopee", "lazada", "tiktok"]);
 export const sellerLinkStatusEnum = pgEnum("seller_link_status", ["active", "paused", "deleted"]);
+export const sellerLinkSourceEnum = pgEnum("seller_link_source", ["manual", "bulk", "qr"]);
 
 export const sellerShopLinksTable = pgTable("seller_shop_links", {
   id: serial("id").primaryKey(),
@@ -17,6 +18,8 @@ export const sellerShopLinksTable = pgTable("seller_shop_links", {
   orderCount: integer("order_count").notNull().default(0),
   revenue: numeric("revenue", { precision: 15, scale: 2 }).notNull().default("0"),
   status: sellerLinkStatusEnum("status").notNull().default("active"),
+  source: sellerLinkSourceEnum("source"),
+  qrClickCount: integer("qr_click_count").notNull().default(0),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
