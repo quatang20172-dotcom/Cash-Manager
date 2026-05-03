@@ -59,8 +59,6 @@ export function Navbar() {
   const shopperLinks = [
     { href: "/", label: "Trang chủ", icon: Home },
     { href: "/affiliate", label: "Hoàn tiền", icon: Link2 },
-    { href: "/price-watch", label: "Săn deal", icon: Target },
-    { href: "/group-buy", label: "Mua chung", icon: Users },
     { href: "/coupons", label: "Mã giảm giá", icon: Tag },
     { href: "/rewards", label: "Đổi thưởng XP", icon: Gift },
     { href: "/blog", label: "Blog", icon: BookOpen },
@@ -71,8 +69,6 @@ export function Navbar() {
   const guestLinks = [
     { href: "/", label: "Trang chủ", icon: Home },
     { href: "/affiliate", label: "Hoàn tiền", icon: Link2 },
-    { href: "/price-watch", label: "Săn deal", icon: Target },
-    { href: "/group-buy", label: "Mua chung", icon: Users },
     { href: "/coupons", label: "Mã giảm giá", icon: Tag },
     { href: "/blog", label: "Blog", icon: BookOpen },
     { href: "/huong-dan", label: "Hướng dẫn", icon: GraduationCap },
@@ -263,6 +259,20 @@ export function Navbar() {
                         <span>Ví & Rút tiền</span>
                       </Link>
                     </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild>
+                      <Link href="/price-watch" className="w-full cursor-pointer flex items-center">
+                        <Target className="mr-2 h-4 w-4 text-orange-500" />
+                        <span>Săn deal hộ</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/group-buy" className="w-full cursor-pointer flex items-center">
+                        <Users className="mr-2 h-4 w-4 text-orange-500" />
+                        <span>Mua chung</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
                     <DropdownMenuItem asChild>
                       <Link href="/account/security" className="w-full cursor-pointer flex items-center">
                         <Shield className="mr-2 h-4 w-4 text-orange-500" />
@@ -276,6 +286,18 @@ export function Navbar() {
                       <Link href="/wishlist" className="w-full cursor-pointer flex items-center">
                         <Heart className="mr-2 h-4 w-4 text-red-400" />
                         <span>Sản phẩm yêu thích</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/price-watch" className="w-full cursor-pointer flex items-center">
+                        <Target className="mr-2 h-4 w-4 text-orange-500" />
+                        <span>Săn deal hộ</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/group-buy" className="w-full cursor-pointer flex items-center">
+                        <Users className="mr-2 h-4 w-4 text-orange-500" />
+                        <span>Mua chung</span>
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
