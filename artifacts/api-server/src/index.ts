@@ -1,7 +1,7 @@
 import app from "./app";
 import { logger } from "./lib/logger";
 import { db, campaignsTable } from "@workspace/db";
-import { and, lt, lte, eq, inArray, sql } from "drizzle-orm";
+import { and, gt, isNull, lt, lte, eq, inArray, or } from "drizzle-orm";
 
 const rawPort = process.env["PORT"];
 
@@ -38,16 +38,17 @@ async function syncCampaignStatuses() {
         and(
           eq(campaignsTable.status, "scheduled"),
           lte(campaignsTable.startDate, now),
-          sql`(end_date IS NULL OR end_date > ${now.toISOString()})`,
+          or(isNull(campaignsTable.endDate), gt(campaignsTable.endDate, now)),
         )
       );
 
-    // active/scheduled → ended: end_date has passed
+    // active/scheduled/paused → ended: end_date has passed
+    // Mirrors computeEffectiveStatus() which treats expiry as overriding all statuses
     await db.update(campaignsTable)
       .set({ status: "ended" })
       .where(
         and(
-          inArray(campaignsTable.status, ["active", "scheduled"]),
+          inArray(campaignsTable.status, ["active", "scheduled", "paused"]),
           lt(campaignsTable.endDate, now),
         )
       );
