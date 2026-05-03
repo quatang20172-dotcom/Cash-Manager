@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Wallet, LogOut, LayoutDashboard, Megaphone, User, Link2, ShoppingCart, Tag, Home, ShoppingBag, Trophy, BookOpen, Wrench, GraduationCap, Heart, Headphones, BarChart2, Banknote, Bell, Store, Gift, Shield, Pencil, Search, Video, Lightbulb, BookMarked, ChevronDown, FileText, DollarSign, TrendingUp, Sparkles, Image as ImageIcon } from "lucide-react";
+import { Wallet, LogOut, LayoutDashboard, Megaphone, User, Link2, ShoppingCart, Tag, Home, ShoppingBag, Trophy, BookOpen, Wrench, GraduationCap, Heart, Headphones, BarChart2, Banknote, Bell, Store, Gift, Shield, Pencil, Search, Video, Lightbulb, BookMarked, ChevronDown, FileText, DollarSign, TrendingUp, Sparkles, Image as ImageIcon, LifeBuoy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 function ShopeeIcon({ size = 16 }: { size?: number }) {
@@ -87,27 +87,21 @@ export function Navbar() {
     { href: "/seller/orders", label: "Đơn hàng", icon: ShoppingBag },
     { href: "/seller/withdrawals", label: "Rút tiền", icon: Banknote },
     {
-      group: "Nội dung",
-      icon: FileText,
+      group: "Hỗ trợ",
+      icon: LifeBuoy,
       items: [
+        { href: "/seller/ai-content", label: "AI viết nội dung", icon: Sparkles },
+        { href: "/seller/ai-image", label: "AI tạo ảnh", icon: ImageIcon },
+        { href: "/seller/pricing", label: "Định giá", icon: DollarSign },
+        { href: "/seller/growth", label: "Tăng trưởng", icon: TrendingUp },
         { href: "/seller/content", label: "Caption & Mô tả", icon: Pencil },
         { href: "/seller/seo", label: "SEO", icon: Search },
         { href: "/seller/video-script", label: "Kịch bản Video", icon: Video },
         { href: "/seller/content-ideas", label: "Ý tưởng", icon: Lightbulb },
         { href: "/seller/knowledge", label: "Kiến thức", icon: BookMarked },
+        { href: "/seller/tools", label: "Công cụ", icon: Wrench },
       ],
     },
-    { href: "/seller/pricing", label: "Định giá", icon: DollarSign },
-    { href: "/seller/growth", label: "Tăng trưởng", icon: TrendingUp },
-    {
-      group: "AI Studio",
-      icon: Sparkles,
-      items: [
-        { href: "/seller/ai-content", label: "AI viết nội dung", icon: Sparkles },
-        { href: "/seller/ai-image", label: "AI tạo ảnh", icon: ImageIcon },
-      ],
-    },
-    { href: "/seller/tools", label: "Công cụ", icon: Wrench },
     { href: "/rewards", label: "Đổi thưởng XP", icon: Gift },
   ];
 
