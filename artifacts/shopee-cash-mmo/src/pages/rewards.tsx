@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AppLayout } from "@/components/layout/AppLayout";
+
 import { useAuth } from "@/hooks/use-auth";
 import { Gift, Star, Clock, ShoppingBag, Store, Users, ChevronRight, History, Package, ShieldCheck } from "lucide-react";
 import { User2faPromptModal, UserTwoFaRequiredError, userApiFetch } from "@/components/User2faPromptModal";
@@ -98,7 +98,7 @@ export default function RewardsPage() {
   const itemTypes = Array.from(new Set(items.map(i => i.itemType)));
 
   return (
-    <AppLayout>
+    <>
       <User2faPromptModal
         open={show2fa}
         onClose={() => setShow2fa(false)}
@@ -241,6 +241,6 @@ export default function RewardsPage() {
           )
         )}
       </div>
-    </AppLayout>
+    </>
   );
 }
