@@ -188,9 +188,9 @@ export default function Home() {
           {/* CTA buttons */}
           {!isAuthenticated ? (
             <div className="flex items-center gap-3 flex-wrap">
-              <Link href="/register">
+              <Link href="/affiliate">
                 <Button size="lg" className="bg-white text-orange-600 hover:bg-white/90 font-bold shadow-md gap-2 rounded-xl">
-                  Bắt đầu kiếm tiền miễn phí
+                  Mở link hoàn tiền
                   <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>
