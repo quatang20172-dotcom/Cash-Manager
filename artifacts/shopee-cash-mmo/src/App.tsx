@@ -60,6 +60,7 @@ import AdminContentEvents from "@/pages/admin/content-events";
 import AdminContentKeywords from "@/pages/admin/content-keywords";
 import AdminAiAgent from "@/pages/admin/ai-agent";
 import SellerPricing from "@/pages/seller/pricing";
+import SellerGrowth from "@/pages/seller/growth";
 
 const queryClient = new QueryClient();
 
@@ -144,6 +145,7 @@ function AppRoutes() {
             <Route path="/seller/orders" component={() => <ProtectedRoute component={SellerOrders} allowedRoles={["seller", "admin"]} />} />
             <Route path="/seller/tools" component={() => <ProtectedRoute component={SellerTools} allowedRoles={["seller", "admin"]} />} />
             <Route path="/seller/pricing" component={() => <ProtectedRoute component={SellerPricing} allowedRoles={["seller", "admin"]} />} />
+            <Route path="/seller/growth" component={() => <ProtectedRoute component={SellerGrowth} allowedRoles={["seller", "admin"]} />} />
             <Route path="/seller/links" component={() => <ProtectedRoute component={SellerLinks} allowedRoles={["seller", "admin"]} />} />
             <Route path="/seller/content" component={() => <ProtectedRoute component={SellerContent} allowedRoles={["seller", "admin"]} />} />
             <Route path="/seller/seo" component={() => <ProtectedRoute component={SellerSeo} allowedRoles={["seller", "admin"]} />} />
