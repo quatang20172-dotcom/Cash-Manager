@@ -390,10 +390,16 @@ function HashtagGenerator() {
       <div>
         <div className="flex items-center justify-between mb-3">
           <p className="text-sm font-bold text-gray-700">{hashtags.length} hashtag gợi ý — click để chọn</p>
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2">
             <button onClick={selectAll} className="text-xs text-orange-600 hover:underline font-semibold">Chọn tất cả</button>
             <span className="text-gray-300">|</span>
             <button onClick={clearAll} className="text-xs text-gray-400 hover:underline">Bỏ chọn</button>
+            {selected.size > 0 && (
+              <>
+                <span className="text-gray-300">|</span>
+                <CopyButton text={Array.from(selected).join(" ")} label={`Copy ${selected.size}`} />
+              </>
+            )}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -483,13 +489,13 @@ function PlatformChecklist() {
                 const key = `${platform}::${item}`;
                 const done = !!checked[key];
                 return (
-                  <label key={item} className="flex items-start gap-3 px-4 py-3 cursor-pointer hover:bg-gray-50 transition-colors">
-                    <div className={`mt-0.5 w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-all ${done ? "bg-green-500 border-green-500" : "border-gray-300"}`}
-                      onClick={() => toggle(key)}>
+                  <div key={item} onClick={() => toggle(key)}
+                    className="flex items-start gap-3 px-4 py-3 cursor-pointer hover:bg-gray-50 transition-colors select-none">
+                    <div className={`mt-0.5 w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-all ${done ? "bg-green-500 border-green-500" : "border-gray-300"}`}>
                       {done && <Check className="w-3 h-3 text-white" />}
                     </div>
                     <span className={`text-sm leading-relaxed ${done ? "line-through text-gray-400" : "text-gray-700"}`}>{item}</span>
-                  </label>
+                  </div>
                 );
               })}
             </div>
