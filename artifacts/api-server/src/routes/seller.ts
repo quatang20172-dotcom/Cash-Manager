@@ -23,14 +23,16 @@ const UpdateCampaignBody = z.object({
   cashbackPercent: z.number().min(1).max(80).optional(),
   budget: z.number().positive().optional(),
   status: z.enum(["active", "paused", "ended"]).optional(),
-  startDate: z.coerce.date().optional(),
-  endDate: z.coerce.date().optional(),
+  startDate: z.coerce.date().nullable().optional(),
+  endDate: z.coerce.date().nullable().optional(),
 });
 
 function computeEffectiveStatus(c: { status: string; startDate: Date | null; endDate: Date | null }): string {
   const now = new Date();
-  if (c.status === "paused" || c.status === "ended") return c.status;
+  // endDate expiry overrides everything — including paused
   if (c.endDate && c.endDate < now) return "ended";
+  if (c.status === "ended") return "ended";
+  if (c.status === "paused") return "paused";
   if (c.startDate && c.startDate > now) return "scheduled";
   return "active";
 }
@@ -114,6 +116,21 @@ router.get("/campaigns", requireAuth, requireSeller, async (req: AuthRequest, re
     .where(eq(campaignsTable.sellerId, req.userId!))
     .orderBy(desc(campaignsTable.createdAt));
 
+  // Persist any status transitions on read (scheduled→active, *→ended)
+  const transitionUpdates: Promise<unknown>[] = [];
+  for (const c of campaigns) {
+    const effective = computeEffectiveStatus({ status: c.status, startDate: c.startDate, endDate: c.endDate });
+    if (effective !== c.status && (effective === "active" || effective === "ended")) {
+      c.status = effective as typeof c.status;
+      transitionUpdates.push(
+        db.update(campaignsTable)
+          .set({ status: effective as "active" | "ended" })
+          .where(eq(campaignsTable.id, c.id))
+      );
+    }
+  }
+  if (transitionUpdates.length > 0) await Promise.all(transitionUpdates);
+
   res.json(campaigns.map(formatCampaign));
 });
 
@@ -185,8 +202,9 @@ router.put("/campaigns/:id", requireAuth, requireSeller, async (req: AuthRequest
   if (parsed.data.cashbackPercent !== undefined) updates.cashbackPercent = String(parsed.data.cashbackPercent);
   if (parsed.data.budget !== undefined) updates.budget = String(parsed.data.budget);
   if (parsed.data.status !== undefined) updates.status = parsed.data.status as "active" | "paused" | "ended";
-  if (parsed.data.startDate !== undefined) updates.startDate = parsed.data.startDate;
-  if (parsed.data.endDate !== undefined) updates.endDate = parsed.data.endDate;
+  // Accept null to clear a previously set date
+  if ("startDate" in parsed.data) updates.startDate = parsed.data.startDate ?? null;
+  if ("endDate" in parsed.data) updates.endDate = parsed.data.endDate ?? null;
 
   const [updated] = await db.update(campaignsTable).set(updates)
     .where(eq(campaignsTable.id, id)).returning();

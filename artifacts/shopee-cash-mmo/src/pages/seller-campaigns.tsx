@@ -302,18 +302,20 @@ function EditCampaignDialog({ campaign, open, onOpenChange }: { campaign: Campai
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    // Always include startDate/endDate so clearing the field sends null to the server
     const data: {
-      budget?: number;
-      cashbackPercent?: number;
-      startDate?: string;
-      endDate?: string;
+      budget: number;
+      cashbackPercent: number;
+      startDate: string | null;
+      endDate: string | null;
     } = {
       budget: Number(budget),
       cashbackPercent: Number(cashbackPercent),
+      startDate: startDate ? new Date(startDate).toISOString() : null,
+      endDate: endDate ? new Date(endDate).toISOString() : null,
     };
-    if (startDate) data.startDate = new Date(startDate).toISOString();
-    if (endDate)   data.endDate   = new Date(endDate).toISOString();
-    updateMutation.mutate({ id: campaign.id, data });
+    // Cast needed: generated hook type doesn't include nullable date fields from local schema
+    updateMutation.mutate({ id: campaign.id, data: data as Parameters<typeof updateMutation.mutate>[0]["data"] });
   };
 
   return (

@@ -18,7 +18,7 @@ export const campaignsTable = pgTable("campaigns", {
   spent: numeric("spent", { precision: 15, scale: 2 }).notNull().default("0"),
   totalOrders: integer("total_orders").notNull().default(0),
   status: campaignStatusEnum("status").notNull().default("active"),
-  startDate: timestamp("start_date").defaultNow().notNull(),
+  startDate: timestamp("start_date"),
   endDate: timestamp("end_date"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
