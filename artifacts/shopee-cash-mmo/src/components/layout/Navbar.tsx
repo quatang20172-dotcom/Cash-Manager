@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Wallet, LogOut, LayoutDashboard, Megaphone, User, Link2, ShoppingCart, Tag, Home, ShoppingBag, Trophy, BookOpen, Wrench, GraduationCap, Heart, Headphones, BarChart2, Banknote, Bell, Store, Gift, Shield, Pencil, Search, Video, Lightbulb, BookMarked, ChevronDown, FileText, DollarSign, TrendingUp } from "lucide-react";
+import { Wallet, LogOut, LayoutDashboard, Megaphone, User, Link2, ShoppingCart, Tag, Home, ShoppingBag, Trophy, BookOpen, Wrench, GraduationCap, Heart, Headphones, BarChart2, Banknote, Bell, Store, Gift, Shield, Pencil, Search, Video, Lightbulb, BookMarked, ChevronDown, FileText, DollarSign, TrendingUp, Sparkles, Image as ImageIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 function ShopeeIcon({ size = 16 }: { size?: number }) {
@@ -99,6 +99,14 @@ export function Navbar() {
     },
     { href: "/seller/pricing", label: "Định giá", icon: DollarSign },
     { href: "/seller/growth", label: "Tăng trưởng", icon: TrendingUp },
+    {
+      group: "AI Studio",
+      icon: Sparkles,
+      items: [
+        { href: "/seller/ai-content", label: "AI viết nội dung", icon: Sparkles },
+        { href: "/seller/ai-image", label: "AI tạo ảnh", icon: ImageIcon },
+      ],
+    },
     { href: "/seller/tools", label: "Công cụ", icon: Wrench },
     { href: "/rewards", label: "Đổi thưởng XP", icon: Gift },
   ];

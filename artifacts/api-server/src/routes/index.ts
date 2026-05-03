@@ -25,6 +25,7 @@ import supportRouter from "./support";
 import sellerLinksRouter from "./seller-links";
 import contentToolsRouter from "./content-tools";
 import aiAgentRouter from "./ai-agent";
+import sellerAiRouter from "./seller-ai";
 
 const router: IRouter = Router();
 
@@ -54,5 +55,6 @@ router.use("/support", supportRouter);
 router.use("/seller-links", sellerLinksRouter);
 router.use("/content", contentToolsRouter);
 router.use("/ai-agent", aiAgentRouter);
+router.use("/seller-ai", sellerAiRouter);
 
 export default router;
