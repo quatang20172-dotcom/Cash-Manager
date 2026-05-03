@@ -26,7 +26,14 @@ import {
   ArrowRight,
   Link2,
   X,
+  Receipt,
+  Target,
+  Users,
+  Download,
 } from "lucide-react";
+import { toPng } from "html-to-image";
+import { QRCodeSVG } from "qrcode.react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 const API_BASE = "/api";
 const PHONE_STORAGE_KEY = "scm_phone";
@@ -143,9 +150,129 @@ interface SuccessLinkData {
   platform: string;
 }
 
+function ReceiptCardDialog({ open, onOpenChange, data }: { open: boolean; onOpenChange: (v: boolean) => void; data: SuccessLinkData }) {
+  const { toast } = useToast();
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [busy, setBusy] = useState(false);
+  const savings = data.cashbackAmount ?? Math.round((data.productPrice ?? 0) * data.cashbackPercent / 100);
+
+  const generatePng = async () => {
+    if (!cardRef.current) return null;
+    try {
+      const dataUrl = await toPng(cardRef.current, { cacheBust: true, pixelRatio: 2, backgroundColor: "#ffffff" });
+      const blob = await (await fetch(dataUrl)).blob();
+      return { blob, dataUrl };
+    } catch (err) {
+      toast({ title: "Không thể tạo ảnh", description: err instanceof Error ? err.message : "Lỗi", variant: "destructive" });
+      return null;
+    }
+  };
+
+  const download = async () => {
+    setBusy(true);
+    const out = await generatePng();
+    if (out) {
+      const a = document.createElement("a");
+      a.href = out.dataUrl;
+      a.download = `shopeecash-${Date.now()}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      toast({ title: "Đã tải thẻ về máy" });
+    }
+    setBusy(false);
+  };
+
+  const share = async () => {
+    setBusy(true);
+    const out = await generatePng();
+    setBusy(false);
+    if (!out) return;
+    const file = new File([out.blob], `shopeecash-saving.png`, { type: "image/png" });
+    const text = `Mình vừa tiết kiệm ${savings.toLocaleString("vi-VN")}đ nhờ ShopeeCash MMO! ${data.trackingUrl}`;
+    if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+      try { await navigator.share({ files: [file], text, title: "Thẻ tiết kiệm" }); return; }
+      catch (err) { if ((err as Error).name === "AbortError") return; }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      toast({ title: "Đã copy text", description: "Trình duyệt không hỗ trợ chia sẻ ảnh — hãy tải về và đính kèm thủ công." });
+    } catch {
+      toast({ title: "Không hỗ trợ chia sẻ", variant: "destructive" });
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-sm p-0 overflow-hidden max-h-[92vh] overflow-y-auto">
+        <DialogHeader className="px-5 pt-5">
+          <DialogTitle className="text-base">Thẻ tiết kiệm để chia sẻ</DialogTitle>
+          <DialogDescription className="text-xs">Tải về hoặc chia sẻ trực tiếp lên TikTok, Facebook, Zalo</DialogDescription>
+        </DialogHeader>
+        <div className="p-4">
+          <div
+            ref={cardRef}
+            className="relative w-full rounded-2xl overflow-hidden shadow-lg"
+            style={{ aspectRatio: "9 / 16", maxWidth: "320px", margin: "0 auto", background: "linear-gradient(160deg, #fff7ed 0%, #fed7aa 50%, #fb923c 100%)" }}
+          >
+            <div className="absolute inset-0 flex flex-col px-5 py-6">
+              <div className="flex items-center gap-2 mb-3">
+                <div className="w-8 h-8 rounded-full bg-orange-500 flex items-center justify-center">
+                  <Wallet className="w-4 h-4 text-white" />
+                </div>
+                <span className="text-sm font-black text-orange-700">ShopeeCash MMO</span>
+              </div>
+
+              <div className="text-center mt-6 mb-4">
+                <p className="text-[11px] font-bold text-orange-700 uppercase tracking-widest mb-2">Hôm nay tôi tiết kiệm</p>
+                <p className="text-5xl font-black text-orange-600 leading-none">
+                  {savings.toLocaleString("vi-VN")}<span className="text-2xl">đ</span>
+                </p>
+                <p className="text-xs text-orange-700/80 mt-2">nhờ link hoàn tiền {data.cashbackPercent}%</p>
+              </div>
+
+              {data.productImage ? (
+                <div className="bg-white/80 backdrop-blur-sm rounded-xl p-3 mt-2 flex gap-2 items-center shadow-sm">
+                  <img src={data.productImage} alt="" crossOrigin="anonymous" className="w-12 h-12 rounded-lg object-cover bg-gray-100" onError={e => (e.currentTarget.style.display = "none")} />
+                  <p className="text-[11px] font-semibold text-gray-700 line-clamp-2 flex-1 leading-tight">{data.productTitle ?? "Sản phẩm hoàn tiền"}</p>
+                </div>
+              ) : (
+                <div className="bg-white/80 backdrop-blur-sm rounded-xl p-3 mt-2 shadow-sm">
+                  <p className="text-[11px] font-semibold text-gray-700 line-clamp-2 leading-tight text-center">{data.productTitle ?? "Sản phẩm hoàn tiền"}</p>
+                </div>
+              )}
+
+              <div className="mt-auto flex items-end justify-between">
+                <div>
+                  <p className="text-[9px] text-orange-700/70 font-bold uppercase">Quét mã để mua &amp; nhận hoàn</p>
+                  <p className="text-[10px] text-orange-700/60 mt-0.5">shopeecash-mmo.replit.app</p>
+                </div>
+                <div className="bg-white p-1.5 rounded-lg shadow-sm">
+                  <QRCodeSVG value={data.trackingUrl} size={56} level="M" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 mt-4">
+            <Button onClick={download} disabled={busy} variant="outline" className="border-orange-200 text-orange-600">
+              <Download className="w-4 h-4 mr-1.5" /> Tải về
+            </Button>
+            <Button onClick={share} disabled={busy} className="bg-orange-500 hover:bg-orange-600">
+              <Share2 className="w-4 h-4 mr-1.5" /> Chia sẻ
+            </Button>
+          </div>
+          <p className="text-[10px] text-center text-gray-400 mt-3">Mẹo: đăng lên TikTok/Facebook để khoe & mời bạn bè cùng dùng link hoàn tiền</p>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function SuccessAffiliateModal({ data, onClose }: { data: SuccessLinkData | null; onClose: () => void }) {
   const { toast } = useToast();
   const [copied, setCopied] = useState(false);
+  const [receiptOpen, setReceiptOpen] = useState(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -279,12 +406,41 @@ function SuccessAffiliateModal({ data, onClose }: { data: SuccessLinkData | null
             </Button>
           </div>
 
+          {/* Secondary actions row */}
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              onClick={() => setReceiptOpen(true)}
+              className="flex flex-col items-center gap-1 py-2.5 rounded-xl border border-gray-100 bg-gray-50 hover:bg-orange-50 hover:border-orange-200 transition-colors text-gray-700"
+              data-testid="button-open-receipt"
+            >
+              <Receipt className="w-4 h-4 text-orange-500" />
+              <span className="text-[10px] font-bold leading-tight text-center">Thẻ tiết kiệm</span>
+            </button>
+            <Link
+              href={`/price-watch?url=${encodeURIComponent(data.originalUrl)}&title=${encodeURIComponent(data.productTitle ?? "")}&img=${encodeURIComponent(data.productImage ?? "")}&price=${data.productPrice ?? ""}`}
+              className="flex flex-col items-center gap-1 py-2.5 rounded-xl border border-gray-100 bg-gray-50 hover:bg-orange-50 hover:border-orange-200 transition-colors text-gray-700"
+              data-testid="link-price-watch"
+            >
+              <Target className="w-4 h-4 text-orange-500" />
+              <span className="text-[10px] font-bold leading-tight text-center">Săn giá tốt</span>
+            </Link>
+            <Link
+              href={`/group-buy?url=${encodeURIComponent(data.originalUrl)}&title=${encodeURIComponent(data.productTitle ?? "")}&img=${encodeURIComponent(data.productImage ?? "")}`}
+              className="flex flex-col items-center gap-1 py-2.5 rounded-xl border border-gray-100 bg-gray-50 hover:bg-orange-50 hover:border-orange-200 transition-colors text-gray-700"
+              data-testid="link-group-buy"
+            >
+              <Users className="w-4 h-4 text-orange-500" />
+              <span className="text-[10px] font-bold leading-tight text-center">Mua chung</span>
+            </Link>
+          </div>
+
           <p className="text-[11px] text-center text-gray-400 leading-relaxed">
             Mua qua link này để được hoàn tiền sau khi đơn hoàn tất.<br />
-            Bạn cũng có thể chia sẻ link cho bạn bè cùng nhận hoàn tiền.
+            Chia sẻ thẻ tiết kiệm hoặc mời bạn bè mua chung để nhận thêm bonus.
           </p>
         </div>
       </div>
+      <ReceiptCardDialog open={receiptOpen} onOpenChange={setReceiptOpen} data={data} />
     </div>
   );
 }

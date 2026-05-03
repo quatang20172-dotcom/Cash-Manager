@@ -54,13 +54,21 @@ function timeLeft(expiresAt: string): string {
   return `${m} phút`;
 }
 
-function CreateGroupDialog({ onCreated }: { onCreated: () => void }) {
+function CreateGroupDialog({ onCreated, autoOpen, prefill }: { onCreated: () => void; autoOpen?: boolean; prefill?: { productUrl?: string; productTitle?: string; productImageUrl?: string } }) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [previewing, setPreviewing] = useState(false);
-  const [form, setForm] = useState({ productUrl: "", productTitle: "", productImageUrl: "", targetMembers: "5", durationHours: "24", bonusMultiplier: "1.5" });
-  const [detected, setDetected] = useState(false);
+  const [form, setForm] = useState({
+    productUrl: prefill?.productUrl ?? "",
+    productTitle: prefill?.productTitle ?? "",
+    productImageUrl: prefill?.productImageUrl ?? "",
+    targetMembers: "5",
+    durationHours: "24",
+    bonusMultiplier: "1.5",
+  });
+  const [detected, setDetected] = useState(!!prefill?.productTitle);
+  useEffect(() => { if (autoOpen) setOpen(true); }, [autoOpen]);
 
   const reset = () => { setForm({ productUrl: "", productTitle: "", productImageUrl: "", targetMembers: "5", durationHours: "24", bonusMultiplier: "1.5" }); setDetected(false); };
 
@@ -172,7 +180,7 @@ function GroupCard({ g, onUpdate }: { g: GroupBuy; onUpdate: () => void }) {
   const plat = PLATFORMS[g.platform] || PLATFORMS.shopee;
   const pct = Math.min(100, (g.currentMembers / g.targetMembers) * 100);
   const fulfilled = g.status === "fulfilled" || g.currentMembers >= g.targetMembers;
-  const shareUrl = `${window.location.origin}${BASE}/seller/group-buy?code=${g.shareCode}`;
+  const shareUrl = `${window.location.origin}${BASE}/group-buy?code=${g.shareCode}`;
 
   const join = async () => {
     setBusy(true);
@@ -284,6 +292,8 @@ export default function SellerGroupBuy() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"all" | "joined" | "mine">("all");
   const [highlightedId, setHighlightedId] = useState<number | null>(null);
+  const [prefill, setPrefill] = useState<{ productUrl?: string; productTitle?: string; productImageUrl?: string } | null>(null);
+  const [autoOpenCreate, setAutoOpenCreate] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -294,6 +304,15 @@ export default function SellerGroupBuy() {
   };
 
   useEffect(() => { load(); }, []);
+
+  // Prefill create form from ?url=&title=&img= (from /affiliate CTA)
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    const url = p.get("url");
+    if (!url || p.get("code")) return;
+    setPrefill({ productUrl: url, productTitle: p.get("title") || undefined, productImageUrl: p.get("img") || undefined });
+    setAutoOpenCreate(true);
+  }, []);
 
   // Deep-link via ?code=XXXX → fetch that group, scroll to it, prompt join
   useEffect(() => {
@@ -331,7 +350,7 @@ export default function SellerGroupBuy() {
           <h1 className="text-2xl font-black text-gray-900 flex items-center gap-2"><Users className="w-6 h-6 text-orange-500" /> Mua chung</h1>
           <p className="text-sm text-gray-500 mt-1">Gom đủ người mua cùng SKU trong thời hạn → cả nhóm nhận bonus cashback nhân lên</p>
         </div>
-        <CreateGroupDialog onCreated={load} />
+        <CreateGroupDialog onCreated={load} autoOpen={autoOpenCreate} prefill={prefill ?? undefined} />
       </div>
 
       <div className="bg-gradient-to-r from-purple-50 to-orange-50 border border-orange-100 rounded-2xl p-5">

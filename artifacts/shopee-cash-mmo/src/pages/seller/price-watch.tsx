@@ -44,13 +44,20 @@ function fmtVND(n: number | string | null | undefined) {
   return Number(n).toLocaleString("vi-VN") + "đ";
 }
 
-function CreateWatchDialog({ onCreated }: { onCreated: () => void }) {
+function CreateWatchDialog({ onCreated, autoOpen, prefill }: { onCreated: () => void; autoOpen?: boolean; prefill?: { productUrl?: string; productTitle?: string; productImageUrl?: string; currentPrice?: string } }) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [previewing, setPreviewing] = useState(false);
-  const [form, setForm] = useState({ productUrl: "", productTitle: "", productImageUrl: "", targetPrice: "", currentPrice: "" });
-  const [detected, setDetected] = useState(false);
+  const [form, setForm] = useState({
+    productUrl: prefill?.productUrl ?? "",
+    productTitle: prefill?.productTitle ?? "",
+    productImageUrl: prefill?.productImageUrl ?? "",
+    targetPrice: "",
+    currentPrice: prefill?.currentPrice ?? "",
+  });
+  const [detected, setDetected] = useState(!!prefill?.productTitle);
+  useEffect(() => { if (autoOpen) setOpen(true); }, [autoOpen]);
 
   const reset = () => { setForm({ productUrl: "", productTitle: "", productImageUrl: "", targetPrice: "", currentPrice: "" }); setDetected(false); };
 
@@ -265,6 +272,8 @@ function WatchCard({ w, onUpdate }: { w: PriceWatch; onUpdate: () => void }) {
 export default function SellerPriceWatch() {
   const [items, setItems] = useState<PriceWatch[]>([]);
   const [loading, setLoading] = useState(true);
+  const [prefill, setPrefill] = useState<{ productUrl?: string; productTitle?: string; productImageUrl?: string; currentPrice?: string } | null>(null);
+  const [autoOpen, setAutoOpen] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -275,6 +284,18 @@ export default function SellerPriceWatch() {
   };
 
   useEffect(() => { load(); }, []);
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    const url = p.get("url");
+    if (!url) return;
+    setPrefill({
+      productUrl: url,
+      productTitle: p.get("title") || undefined,
+      productImageUrl: p.get("img") || undefined,
+      currentPrice: p.get("price") || undefined,
+    });
+    setAutoOpen(true);
+  }, []);
 
   const active = items.filter(i => i.status === "active").length;
   const triggered = items.filter(i => i.status === "triggered").length;
@@ -286,7 +307,7 @@ export default function SellerPriceWatch() {
           <h1 className="text-2xl font-black text-gray-900 flex items-center gap-2"><Target className="w-6 h-6 text-orange-500" /> Săn deal hộ</h1>
           <p className="text-sm text-gray-500 mt-1">Đặt giá kỳ vọng — hệ thống tự theo dõi và báo bạn ngay khi sản phẩm về giá</p>
         </div>
-        <CreateWatchDialog onCreated={load} />
+        <CreateWatchDialog onCreated={load} autoOpen={autoOpen} prefill={prefill ?? undefined} />
       </div>
 
       <div className="bg-gradient-to-r from-orange-50 to-amber-50 border border-orange-100 rounded-2xl p-5">

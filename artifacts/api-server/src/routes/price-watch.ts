@@ -2,7 +2,7 @@ import { Router } from "express";
 import { db, priceWatchesTable, sellerNotificationsTable } from "@workspace/db";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import { requireAuth, requireSeller, AuthRequest } from "../middlewares/auth";
+import { requireAuth, AuthRequest } from "../middlewares/auth";
 import { Response } from "express";
 
 const router = Router();
@@ -33,7 +33,7 @@ const CreateBody = z.object({
   currentPrice: z.number().nonnegative().max(1_000_000_000).optional(),
 });
 
-router.get("/", requireAuth, requireSeller, async (req: AuthRequest, res: Response) => {
+router.get("/", requireAuth, async (req: AuthRequest, res: Response) => {
   const items = await db.select()
     .from(priceWatchesTable)
     .where(eq(priceWatchesTable.userId, req.userId!))
@@ -41,7 +41,7 @@ router.get("/", requireAuth, requireSeller, async (req: AuthRequest, res: Respon
   res.json(items);
 });
 
-router.post("/", requireAuth, requireSeller, async (req: AuthRequest, res: Response) => {
+router.post("/", requireAuth, async (req: AuthRequest, res: Response) => {
   const parsed = CreateBody.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ message: "Dữ liệu không hợp lệ", errors: parsed.error.issues }); return; }
   const { productUrl, productTitle, productImageUrl, targetPrice, currentPrice } = parsed.data;
@@ -59,7 +59,7 @@ router.post("/", requireAuth, requireSeller, async (req: AuthRequest, res: Respo
   res.status(201).json(created);
 });
 
-router.delete("/:id", requireAuth, requireSeller, async (req: AuthRequest, res: Response) => {
+router.delete("/:id", requireAuth, async (req: AuthRequest, res: Response) => {
   const id = parseInt(String(req.params.id));
   if (isNaN(id)) { res.status(400).json({ message: "ID không hợp lệ" }); return; }
   const result = await db.delete(priceWatchesTable)
@@ -70,7 +70,7 @@ router.delete("/:id", requireAuth, requireSeller, async (req: AuthRequest, res: 
 });
 
 // Demo/manual trigger — simulate "đã đến giá mục tiêu"
-router.post("/:id/trigger", requireAuth, requireSeller, async (req: AuthRequest, res: Response) => {
+router.post("/:id/trigger", requireAuth, async (req: AuthRequest, res: Response) => {
   const id = parseInt(String(req.params.id));
   if (isNaN(id)) { res.status(400).json({ message: "ID không hợp lệ" }); return; }
   const [watch] = await db.select().from(priceWatchesTable)
@@ -97,7 +97,7 @@ router.post("/:id/trigger", requireAuth, requireSeller, async (req: AuthRequest,
 });
 
 // Demo: simulate periodic price refresh — randomized current price
-router.post("/:id/refresh", requireAuth, requireSeller, async (req: AuthRequest, res: Response) => {
+router.post("/:id/refresh", requireAuth, async (req: AuthRequest, res: Response) => {
   const id = parseInt(String(req.params.id));
   if (isNaN(id)) { res.status(400).json({ message: "ID không hợp lệ" }); return; }
   const [watch] = await db.select().from(priceWatchesTable)

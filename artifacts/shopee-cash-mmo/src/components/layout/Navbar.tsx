@@ -59,6 +59,8 @@ export function Navbar() {
   const shopperLinks = [
     { href: "/", label: "Trang chủ", icon: Home },
     { href: "/affiliate", label: "Hoàn tiền", icon: Link2 },
+    { href: "/price-watch", label: "Săn deal", icon: Target },
+    { href: "/group-buy", label: "Mua chung", icon: Users },
     { href: "/coupons", label: "Mã giảm giá", icon: Tag },
     { href: "/rewards", label: "Đổi thưởng XP", icon: Gift },
     { href: "/blog", label: "Blog", icon: BookOpen },
@@ -69,6 +71,8 @@ export function Navbar() {
   const guestLinks = [
     { href: "/", label: "Trang chủ", icon: Home },
     { href: "/affiliate", label: "Hoàn tiền", icon: Link2 },
+    { href: "/price-watch", label: "Săn deal", icon: Target },
+    { href: "/group-buy", label: "Mua chung", icon: Users },
     { href: "/coupons", label: "Mã giảm giá", icon: Tag },
     { href: "/blog", label: "Blog", icon: BookOpen },
     { href: "/huong-dan", label: "Hướng dẫn", icon: GraduationCap },

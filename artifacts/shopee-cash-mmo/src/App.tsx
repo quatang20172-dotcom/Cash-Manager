@@ -65,6 +65,8 @@ import SellerAIContent from "@/pages/seller/ai-content";
 import SellerAIImage from "@/pages/seller/ai-image";
 import SellerPriceWatch from "@/pages/seller/price-watch";
 import SellerGroupBuy from "@/pages/seller/group-buy";
+import PriceWatchPage from "@/pages/price-watch";
+import GroupBuyPage from "@/pages/group-buy";
 
 const queryClient = new QueryClient();
 
@@ -134,6 +136,10 @@ function AppRoutes() {
             <Route path="/faq" component={FaqPage} />
             <Route path="/wishlist" component={() => <ProtectedRoute component={WishlistPage} allowedRoles={["shopper", "admin"]} />} />
             <Route path="/ho-tro" component={SupportPage} />
+
+            {/* Public-ish: Price Watch & Group Buy — open to any logged-in user (shopper or seller) */}
+            <Route path="/price-watch" component={() => <ProtectedRoute component={PriceWatchPage} />} />
+            <Route path="/group-buy" component={() => <ProtectedRoute component={GroupBuyPage} />} />
 
             {/* Protected shopper routes */}
             <Route path="/orders" component={() => <ProtectedRoute component={Orders} allowedRoles={["shopper", "admin"]} />} />

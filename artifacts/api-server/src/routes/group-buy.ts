@@ -2,7 +2,7 @@ import { Router } from "express";
 import { db, groupBuysTable, groupBuyMembersTable, usersTable, sellerNotificationsTable } from "@workspace/db";
 import { and, desc, eq, sql, gt } from "drizzle-orm";
 import { z } from "zod";
-import { requireAuth, requireSeller, optionalAuth, AuthRequest } from "../middlewares/auth";
+import { requireAuth, optionalAuth, AuthRequest } from "../middlewares/auth";
 import { Request, Response } from "express";
 
 const router = Router();
@@ -72,7 +72,7 @@ router.get("/", requireAuth, async (req: AuthRequest, res: Response) => {
   res.json(rows.map(r => ({ ...r, joined: joinedSet.has(r.id), isMine: r.organizerId === req.userId })));
 });
 
-router.post("/", requireAuth, requireSeller, async (req: AuthRequest, res: Response) => {
+router.post("/", requireAuth, async (req: AuthRequest, res: Response) => {
   const parsed = CreateBody.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ message: "Dữ liệu không hợp lệ", errors: parsed.error.issues }); return; }
   const { productUrl, productTitle, productImageUrl, targetMembers, bonusMultiplier, durationHours } = parsed.data;
