@@ -363,8 +363,7 @@ export interface SellerShopLink {
   productImageUrl?: string | null;
   platform: SellerShopLinkPlatform;
   shortCode: string;
-  shortUrl: string;
-  commissionRate: number;
+  commissionPercent: number;
   commissionEarned: number;
   clickCount: number;
   orderCount: number;

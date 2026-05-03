@@ -1063,9 +1063,7 @@ components:
           enum: [shopee, lazada, tiktok]
         shortCode:
           type: string
-        shortUrl:
-          type: string
-        commissionRate:
+        commissionPercent:
           type: number
         commissionEarned:
           type: number
@@ -1081,7 +1079,7 @@ components:
         createdAt:
           type: string
           format: date-time
-      required: [id, sellerId, productTitle, productUrl, platform, shortCode, shortUrl, commissionRate, commissionEarned, clickCount, orderCount, revenue, status, createdAt]
+      required: [id, sellerId, productTitle, productUrl, platform, shortCode, commissionPercent, commissionEarned, clickCount, orderCount, revenue, status, createdAt]
 
     CreateSellerLinkBody:
       type: object
