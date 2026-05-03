@@ -10,8 +10,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Wallet, LogOut, LayoutDashboard, Megaphone, User, Link2, ShoppingCart, Tag, Home, ShoppingBag, Trophy, BookOpen, Wrench, GraduationCap, Heart, Headphones, BarChart2, Banknote, Bell, Store, Gift, Shield, Pencil, Search, Video, Lightbulb, BookMarked } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Wallet, LogOut, LayoutDashboard, Megaphone, User, Link2, ShoppingCart, Tag, Home, ShoppingBag, Trophy, BookOpen, Wrench, GraduationCap, Heart, Headphones, BarChart2, Banknote, Bell, Store, Gift, Shield, Pencil, Search, Video, Lightbulb, BookMarked, ChevronDown, FileText } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 function ShopeeIcon({ size = 16 }: { size?: number }) {
   return (
@@ -75,28 +75,40 @@ export function Navbar() {
     { href: "/ho-tro", label: "Hỗ trợ", icon: Headphones },
   ];
 
-  const sellerLinks = [
+  type NavLink = { href: string; label: string; icon: React.ElementType };
+  type NavGroup = { group: string; icon: React.ElementType; items: NavLink[] };
+  type NavItem = NavLink | NavGroup;
+
+  const sellerLinks: NavItem[] = [
     { href: "/seller", label: "Tổng quan", icon: LayoutDashboard },
     { href: "/seller/links", label: "Link hoàn tiền", icon: Link2 },
     { href: "/seller/analytics", label: "Phân tích", icon: BarChart2 },
     { href: "/seller/campaigns", label: "Chiến dịch", icon: Megaphone },
     { href: "/seller/orders", label: "Đơn hàng", icon: ShoppingBag },
     { href: "/seller/withdrawals", label: "Rút tiền", icon: Banknote },
-    { href: "/seller/content", label: "Caption & Mô tả", icon: Pencil },
-    { href: "/seller/seo", label: "SEO", icon: Search },
-    { href: "/seller/video-script", label: "Kịch bản Video", icon: Video },
-    { href: "/seller/content-ideas", label: "Ý tưởng", icon: Lightbulb },
-    { href: "/seller/knowledge", label: "Kiến thức", icon: BookMarked },
+    {
+      group: "Nội dung",
+      icon: FileText,
+      items: [
+        { href: "/seller/content", label: "Caption & Mô tả", icon: Pencil },
+        { href: "/seller/seo", label: "SEO", icon: Search },
+        { href: "/seller/video-script", label: "Kịch bản Video", icon: Video },
+        { href: "/seller/content-ideas", label: "Ý tưởng", icon: Lightbulb },
+        { href: "/seller/knowledge", label: "Kiến thức", icon: BookMarked },
+      ],
+    },
     { href: "/seller/tools", label: "Công cụ", icon: Wrench },
     { href: "/rewards", label: "Đổi thưởng XP", icon: Gift },
   ];
 
-  const links = isSeller ? sellerLinks : isAuthenticated ? shopperLinks : guestLinks;
+  const links: NavItem[] = isSeller ? sellerLinks : isAuthenticated ? shopperLinks : guestLinks;
 
   const isActive = (href: string) => {
     if (href === "/") return location === "/";
     return location.startsWith(href);
   };
+
+  const isGroupActive = (items: NavLink[]) => items.some(i => isActive(i.href));
 
   return (
     <nav className="sticky top-0 z-50 w-full border-b bg-white shadow-sm">
@@ -113,20 +125,56 @@ export function Navbar() {
 
         {/* Center nav tabs */}
         <div className="flex items-center gap-0.5 overflow-x-auto no-scrollbar">
-          {links.map((link) => {
-            const active = isActive(link.href);
+          {links.map((item) => {
+            if ("group" in item) {
+              const groupActive = isGroupActive(item.items);
+              return (
+                <DropdownMenu key={item.group}>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all whitespace-nowrap outline-none ${
+                        groupActive
+                          ? "bg-orange-50 text-orange-600 font-semibold"
+                          : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                      }`}
+                    >
+                      <item.icon className={`h-4 w-4 shrink-0 ${groupActive ? "text-orange-500" : ""}`} />
+                      <span className="hidden md:inline">{item.group}</span>
+                      <ChevronDown className="h-3 w-3 hidden md:inline opacity-60" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-48">
+                    {item.items.map((sub) => {
+                      const active = isActive(sub.href);
+                      return (
+                        <DropdownMenuItem key={sub.href} asChild>
+                          <Link
+                            href={sub.href}
+                            className={`flex items-center gap-2 cursor-pointer ${active ? "text-orange-600 font-semibold" : ""}`}
+                          >
+                            <sub.icon className={`h-4 w-4 shrink-0 ${active ? "text-orange-500" : "text-gray-400"}`} />
+                            {sub.label}
+                          </Link>
+                        </DropdownMenuItem>
+                      );
+                    })}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              );
+            }
+            const active = isActive(item.href);
             return (
               <Link
-                key={link.href}
-                href={link.href}
+                key={item.href}
+                href={item.href}
                 className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${
                   active
                     ? "bg-orange-50 text-orange-600 font-semibold"
                     : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
                 }`}
               >
-                <link.icon className={`h-4 w-4 shrink-0 ${active ? "text-orange-500" : ""}`} />
-                <span className="hidden md:inline">{link.label}</span>
+                <item.icon className={`h-4 w-4 shrink-0 ${active ? "text-orange-500" : ""}`} />
+                <span className="hidden md:inline">{item.label}</span>
               </Link>
             );
           })}
