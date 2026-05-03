@@ -236,6 +236,12 @@ export function Navbar() {
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
+                      <Link href="/gamification" className="w-full cursor-pointer flex items-center">
+                        <Trophy className="mr-2 h-4 w-4 text-yellow-500" />
+                        <span>Nhiệm vụ & Phần thưởng</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
                       <Link href="/seller/notifications" className="w-full cursor-pointer flex items-center">
                         <Bell className="mr-2 h-4 w-4 text-blue-500" />
                         <span>Thông báo</span>
