@@ -33,7 +33,6 @@ import {
 } from "lucide-react";
 import { toPng } from "html-to-image";
 import { QRCodeSVG } from "qrcode.react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 const API_BASE = "/api";
 const PHONE_STORAGE_KEY = "scm_phone";
@@ -150,16 +149,32 @@ interface SuccessLinkData {
   platform: string;
 }
 
-function ReceiptCardDialog({ open, onOpenChange, data }: { open: boolean; onOpenChange: (v: boolean) => void; data: SuccessLinkData }) {
+function ReceiptCardDialog({ open, onOpenChange, data }: { open: boolean; onOpenChange: (v: boolean) => void; data: SuccessLinkData | null }) {
   const { toast } = useToast();
   const cardRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onOpenChange(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onOpenChange]);
+
+  if (!open || !data) return null;
   const savings = data.cashbackAmount ?? Math.round((data.productPrice ?? 0) * data.cashbackPercent / 100);
 
   const generatePng = async () => {
     if (!cardRef.current) return null;
     try {
-      const dataUrl = await toPng(cardRef.current, { cacheBust: true, pixelRatio: 2, backgroundColor: "#ffffff" });
+      // skipFonts avoids cross-origin font fetch warnings; filter drops images that taint the canvas
+      const dataUrl = await toPng(cardRef.current, {
+        cacheBust: true,
+        pixelRatio: 2,
+        backgroundColor: "#ffffff",
+        skipFonts: true,
+        filter: (node) => !(node instanceof HTMLImageElement && !node.complete),
+      });
       const blob = await (await fetch(dataUrl)).blob();
       return { blob, dataUrl };
     } catch (err) {
@@ -203,13 +218,30 @@ function ReceiptCardDialog({ open, onOpenChange, data }: { open: boolean; onOpen
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm p-0 overflow-hidden max-h-[92vh] overflow-y-auto">
-        <DialogHeader className="px-5 pt-5">
-          <DialogTitle className="text-base">Thẻ tiết kiệm để chia sẻ</DialogTitle>
-          <DialogDescription className="text-xs">Tải về hoặc chia sẻ trực tiếp lên TikTok, Facebook, Zalo</DialogDescription>
-        </DialogHeader>
-        <div className="p-4">
+    <div
+      className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
+      onClick={() => onOpenChange(false)}
+      role="dialog"
+      aria-modal="true"
+    >
+      <div
+        className="relative w-full max-w-sm bg-white rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] overflow-y-auto animate-in zoom-in-95 duration-200"
+        onClick={e => e.stopPropagation()}
+        data-testid="receipt-card-modal"
+      >
+        <button
+          onClick={() => onOpenChange(false)}
+          aria-label="Đóng"
+          className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600 transition-colors"
+        >
+          <X className="w-4 h-4" />
+        </button>
+
+        <div className="px-5 pt-5 pb-2">
+          <h3 className="text-base font-bold text-gray-900">Thẻ tiết kiệm để chia sẻ</h3>
+          <p className="text-xs text-gray-500 mt-0.5">Tải về hoặc chia sẻ trực tiếp lên TikTok, Facebook, Zalo</p>
+        </div>
+        <div className="p-4 pt-2">
           <div
             ref={cardRef}
             className="relative w-full rounded-2xl overflow-hidden shadow-lg"
@@ -231,21 +263,14 @@ function ReceiptCardDialog({ open, onOpenChange, data }: { open: boolean; onOpen
                 <p className="text-xs text-orange-700/80 mt-2">nhờ link hoàn tiền {data.cashbackPercent}%</p>
               </div>
 
-              {data.productImage ? (
-                <div className="bg-white/80 backdrop-blur-sm rounded-xl p-3 mt-2 flex gap-2 items-center shadow-sm">
-                  <img src={data.productImage} alt="" crossOrigin="anonymous" className="w-12 h-12 rounded-lg object-cover bg-gray-100" onError={e => (e.currentTarget.style.display = "none")} />
-                  <p className="text-[11px] font-semibold text-gray-700 line-clamp-2 flex-1 leading-tight">{data.productTitle ?? "Sản phẩm hoàn tiền"}</p>
-                </div>
-              ) : (
-                <div className="bg-white/80 backdrop-blur-sm rounded-xl p-3 mt-2 shadow-sm">
-                  <p className="text-[11px] font-semibold text-gray-700 line-clamp-2 leading-tight text-center">{data.productTitle ?? "Sản phẩm hoàn tiền"}</p>
-                </div>
-              )}
+              <div className="bg-white/80 backdrop-blur-sm rounded-xl p-3 mt-2 shadow-sm">
+                <p className="text-[11px] font-semibold text-gray-700 line-clamp-2 leading-tight text-center">{data.productTitle ?? "Sản phẩm hoàn tiền"}</p>
+              </div>
 
               <div className="mt-auto flex items-end justify-between">
                 <div>
                   <p className="text-[9px] text-orange-700/70 font-bold uppercase">Quét mã để mua &amp; nhận hoàn</p>
-                  <p className="text-[10px] text-orange-700/60 mt-0.5">shopeecash-mmo.replit.app</p>
+                  <p className="text-[10px] text-orange-700/60 mt-0.5">ShopeeCash MMO</p>
                 </div>
                 <div className="bg-white p-1.5 rounded-lg shadow-sm">
                   <QRCodeSVG value={data.trackingUrl} size={56} level="M" />
@@ -256,23 +281,22 @@ function ReceiptCardDialog({ open, onOpenChange, data }: { open: boolean; onOpen
 
           <div className="grid grid-cols-2 gap-2 mt-4">
             <Button onClick={download} disabled={busy} variant="outline" className="border-orange-200 text-orange-600">
-              <Download className="w-4 h-4 mr-1.5" /> Tải về
+              <Download className="w-4 h-4 mr-1.5" /> {busy ? "..." : "Tải về"}
             </Button>
             <Button onClick={share} disabled={busy} className="bg-orange-500 hover:bg-orange-600">
-              <Share2 className="w-4 h-4 mr-1.5" /> Chia sẻ
+              <Share2 className="w-4 h-4 mr-1.5" /> {busy ? "..." : "Chia sẻ"}
             </Button>
           </div>
           <p className="text-[10px] text-center text-gray-400 mt-3">Mẹo: đăng lên TikTok/Facebook để khoe & mời bạn bè cùng dùng link hoàn tiền</p>
         </div>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </div>
   );
 }
 
-function SuccessAffiliateModal({ data, onClose }: { data: SuccessLinkData | null; onClose: () => void }) {
+function SuccessAffiliateModal({ data, onClose, onOpenReceipt }: { data: SuccessLinkData | null; onClose: () => void; onOpenReceipt: () => void }) {
   const { toast } = useToast();
   const [copied, setCopied] = useState(false);
-  const [receiptOpen, setReceiptOpen] = useState(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -409,7 +433,7 @@ function SuccessAffiliateModal({ data, onClose }: { data: SuccessLinkData | null
           {/* Secondary actions row */}
           <div className="grid grid-cols-3 gap-2">
             <button
-              onClick={() => setReceiptOpen(true)}
+              onClick={onOpenReceipt}
               className="flex flex-col items-center gap-1 py-2.5 rounded-xl border border-gray-100 bg-gray-50 hover:bg-orange-50 hover:border-orange-200 transition-colors text-gray-700"
               data-testid="button-open-receipt"
             >
@@ -440,7 +464,6 @@ function SuccessAffiliateModal({ data, onClose }: { data: SuccessLinkData | null
           </p>
         </div>
       </div>
-      <ReceiptCardDialog open={receiptOpen} onOpenChange={setReceiptOpen} data={data} />
     </div>
   );
 }
@@ -585,7 +608,7 @@ function ProductCard({
   );
 }
 
-function SavedLinkCard({ link }: { link: AffiliateLink }) {
+function SavedLinkCard({ link, isNew }: { link: AffiliateLink; isNew?: boolean }) {
   const [copied, setCopied] = useState(false);
   const trackingUrl = getTrackingUrl(link.trackingCode);
 
@@ -606,7 +629,14 @@ function SavedLinkCard({ link }: { link: AffiliateLink }) {
   };
 
   return (
-    <div className="bg-white rounded-xl border border-gray-100 p-4 shadow-sm">
+    <div
+      className={`bg-white rounded-xl p-4 shadow-sm transition-all ${
+        isNew
+          ? "border-2 border-orange-400 ring-4 ring-orange-200/60 shadow-lg shadow-orange-200/50"
+          : "border border-gray-100"
+      }`}
+      data-testid={isNew ? "saved-link-card-new" : "saved-link-card"}
+    >
       <div className="flex gap-3 mb-3">
         {link.productImage ? (
           <img src={link.productImage} alt="" className="w-12 h-12 rounded-lg object-cover shrink-0 border border-gray-100" />
@@ -624,6 +654,11 @@ function SavedLinkCard({ link }: { link: AffiliateLink }) {
             <span className="text-xs text-green-600 font-semibold">
               Hoàn ~{formatCurrency(link.cashbackAmount ?? 0)}
             </span>
+            {isNew && (
+              <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-orange-500 text-white animate-pulse">
+                ✨ MỚI
+              </span>
+            )}
           </div>
         </div>
       </div>
@@ -676,6 +711,9 @@ export default function Affiliate() {
   const [saving, setSaving] = useState(false);
   const [preview, setPreview] = useState<ProductPreview | null>(null);
   const [successLink, setSuccessLink] = useState<SuccessLinkData | null>(null);
+  const [receiptData, setReceiptData] = useState<SuccessLinkData | null>(null);
+  const [newLinkId, setNewLinkId] = useState<number | null>(null);
+  const newLinkTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [myLinks, setMyLinks] = useState<AffiliateLink[]>([]);
   const [loadingLinks, setLoadingLinks] = useState(false);
   const [showAllLinks, setShowAllLinks] = useState(false);
@@ -824,6 +862,9 @@ export default function Affiliate() {
       await smartCopy(trackUrl);
 
       setMyLinks(prev => [data, ...prev]);
+      setNewLinkId(data.id);
+      if (newLinkTimerRef.current) clearTimeout(newLinkTimerRef.current);
+      newLinkTimerRef.current = setTimeout(() => setNewLinkId(null), 30000);
       setSuccessLink({
         trackingUrl: trackUrl,
         originalUrl: product.originalUrl,
@@ -889,6 +930,9 @@ export default function Affiliate() {
       await smartCopy(trackUrl);
 
       setMyLinks(prev => [data, ...prev]);
+      setNewLinkId(data.id);
+      if (newLinkTimerRef.current) clearTimeout(newLinkTimerRef.current);
+      newLinkTimerRef.current = setTimeout(() => setNewLinkId(null), 30000);
       setSuccessLink({
         trackingUrl: trackUrl,
         originalUrl: preview.originalUrl,
@@ -989,7 +1033,16 @@ export default function Affiliate() {
 
   return (
     <>
-      <SuccessAffiliateModal data={successLink} onClose={() => setSuccessLink(null)} />
+      <SuccessAffiliateModal
+        data={successLink}
+        onClose={() => setSuccessLink(null)}
+        onOpenReceipt={() => { if (successLink) setReceiptData(successLink); }}
+      />
+      <ReceiptCardDialog
+        open={!!receiptData}
+        onOpenChange={(v) => { if (!v) setReceiptData(null); }}
+        data={receiptData}
+      />
       {/* ── MAIN LAYOUT: single col mobile, 2-col desktop when suggestions visible ── */}
       <div className={`mx-auto pb-16 px-4 transition-all duration-300 ${hasSuggestions ? "max-w-5xl" : "max-w-lg"}`}>
         <div className="flex gap-6 items-start">
@@ -1116,40 +1169,6 @@ export default function Affiliate() {
         </div>
       </div>
 
-      {/* Register CTA — only for non-authenticated users */}
-      {!isAuthenticated && (
-        <div className="bg-gradient-to-br from-orange-500 to-orange-600 rounded-2xl p-4 mb-4 shadow-sm">
-          <p className="text-white font-bold text-sm mb-3">Tối đa hoá tiền hoàn của bạn</p>
-          <div className="flex items-center gap-0 mb-4">
-            {[
-              { icon: UserPlus, label: "Đăng ký\nmiễn phí" },
-              { icon: BadgeCheck, label: "Cập nhật\nthông tin" },
-              { icon: Wallet, label: "Nhận\nhoàn tiền" },
-            ].map((step, i) => (
-              <div key={i} className="flex items-center flex-1 min-w-0">
-                <div className="flex flex-col items-center flex-1 min-w-0">
-                  <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center mb-1.5 shrink-0">
-                    <step.icon className="w-4 h-4 text-white" />
-                  </div>
-                  <p className="text-white/90 text-[10px] font-medium text-center leading-tight whitespace-pre-line">{step.label}</p>
-                </div>
-                {i < 2 && (
-                  <ArrowRight className="w-3.5 h-3.5 text-white/50 shrink-0 mx-1 mb-3" />
-                )}
-              </div>
-            ))}
-          </div>
-          <div className="flex gap-2">
-            <Link href="/register" className="flex-1 h-10 rounded-xl bg-white text-orange-600 font-bold text-xs flex items-center justify-center hover:bg-orange-50 transition-colors">
-              Đăng ký miễn phí
-            </Link>
-            <Link href="/login" className="h-10 px-4 rounded-xl bg-white/20 text-white font-semibold text-xs flex items-center justify-center hover:bg-white/30 transition-colors whitespace-nowrap">
-              Đã có tài khoản
-            </Link>
-          </div>
-        </div>
-      )}
-
       {/* Loading skeleton */}
       {loading && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-4 mb-4">
@@ -1224,7 +1243,7 @@ export default function Affiliate() {
           <>
             <div className="space-y-3">
               {visibleLinks.map(link => (
-                <SavedLinkCard key={link.id} link={link} />
+                <SavedLinkCard key={link.id} link={link} isNew={link.id === newLinkId} />
               ))}
             </div>
             {myLinks.length > 3 && (
@@ -1243,14 +1262,37 @@ export default function Affiliate() {
         )}
       </div>
 
-      {/* Guest upsell — subtle, not pushy */}
+      {/* Register CTA — moved below results so newly-created link is the focus */}
       {!isAuthenticated && (
-        <div className="mt-8 bg-gradient-to-r from-orange-50 to-amber-50 rounded-2xl border border-orange-100 p-5 text-center">
-          <p className="text-sm font-semibold text-gray-700 mb-1">Muốn rút tiền về MoMo / ngân hàng?</p>
-          <p className="text-xs text-gray-500 mb-3">Đăng ký miễn phí để quản lý ví & rút tiền bất cứ lúc nào</p>
-          <a href="/register" className="inline-flex items-center gap-1 px-5 py-2 rounded-xl bg-orange-500 text-white text-sm font-bold hover:bg-orange-600 transition-colors">
-            Đăng ký miễn phí
-          </a>
+        <div className="mt-6 bg-gradient-to-br from-orange-500 to-orange-600 rounded-2xl p-4 shadow-sm">
+          <p className="text-white font-bold text-sm mb-3">Tối đa hoá tiền hoàn của bạn</p>
+          <div className="flex items-center gap-0 mb-4">
+            {[
+              { icon: UserPlus, label: "Đăng ký\nmiễn phí" },
+              { icon: BadgeCheck, label: "Cập nhật\nthông tin" },
+              { icon: Wallet, label: "Nhận\nhoàn tiền" },
+            ].map((step, i) => (
+              <div key={i} className="flex items-center flex-1 min-w-0">
+                <div className="flex flex-col items-center flex-1 min-w-0">
+                  <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center mb-1.5 shrink-0">
+                    <step.icon className="w-4 h-4 text-white" />
+                  </div>
+                  <p className="text-white/90 text-[10px] font-medium text-center leading-tight whitespace-pre-line">{step.label}</p>
+                </div>
+                {i < 2 && (
+                  <ArrowRight className="w-3.5 h-3.5 text-white/50 shrink-0 mx-1 mb-3" />
+                )}
+              </div>
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <Link href="/register" className="flex-1 h-10 rounded-xl bg-white text-orange-600 font-bold text-xs flex items-center justify-center hover:bg-orange-50 transition-colors">
+              Đăng ký miễn phí — quản lý ví & rút tiền
+            </Link>
+            <Link href="/login" className="h-10 px-4 rounded-xl bg-white/20 text-white font-semibold text-xs flex items-center justify-center hover:bg-white/30 transition-colors whitespace-nowrap">
+              Đã có tài khoản
+            </Link>
+          </div>
         </div>
       )}
 
