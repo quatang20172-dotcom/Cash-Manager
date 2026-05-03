@@ -58,6 +58,7 @@ import ShopPage from "@/pages/shop";
 import AdminContentTemplates from "@/pages/admin/content-templates";
 import AdminContentEvents from "@/pages/admin/content-events";
 import AdminContentKeywords from "@/pages/admin/content-keywords";
+import AdminAiAgent from "@/pages/admin/ai-agent";
 
 const queryClient = new QueryClient();
 
@@ -106,6 +107,7 @@ function AppRoutes() {
       <Route path="/admin/content" component={AdminContentTemplates} />
       <Route path="/admin/content-events" component={AdminContentEvents} />
       <Route path="/admin/content-keywords" component={AdminContentKeywords} />
+      <Route path="/admin/ai-agent" component={AdminAiAgent} />
 
       {/* All other pages — inside AppLayout */}
       <Route>
