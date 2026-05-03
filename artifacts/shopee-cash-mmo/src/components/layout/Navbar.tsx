@@ -81,7 +81,7 @@ export function Navbar() {
 
   const sellerLinks: NavItem[] = [
     { href: "/seller", label: "Tổng quan", icon: LayoutDashboard },
-    { href: "/seller/links", label: "Link hoàn tiền", icon: Link2 },
+    { href: "/seller/links", label: "Hoàn tiền", icon: Link2 },
     { href: "/seller/analytics", label: "Phân tích", icon: BarChart2 },
     { href: "/seller/campaigns", label: "Chiến dịch", icon: Megaphone },
     { href: "/seller/orders", label: "Đơn hàng", icon: ShoppingBag },
