@@ -28,6 +28,7 @@ import groupBuyRouter from "./group-buy";
 import contentToolsRouter from "./content-tools";
 import aiAgentRouter from "./ai-agent";
 import sellerAiRouter from "./seller-ai";
+import productsRouter from "./products";
 
 const router: IRouter = Router();
 
@@ -60,5 +61,6 @@ router.use("/group-buy", groupBuyRouter);
 router.use("/content", contentToolsRouter);
 router.use("/ai-agent", aiAgentRouter);
 router.use("/seller-ai", sellerAiRouter);
+router.use("/products", productsRouter);
 
 export default router;

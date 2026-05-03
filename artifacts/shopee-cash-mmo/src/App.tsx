@@ -67,6 +67,8 @@ import SellerPriceWatch from "@/pages/seller/price-watch";
 import SellerGroupBuy from "@/pages/seller/group-buy";
 import PriceWatchPage from "@/pages/price-watch";
 import GroupBuyPage from "@/pages/group-buy";
+import ProductsPage from "@/pages/products";
+import AdminProducts from "@/pages/admin/products";
 
 const queryClient = new QueryClient();
 
@@ -116,6 +118,7 @@ function AppRoutes() {
       <Route path="/admin/content-events" component={AdminContentEvents} />
       <Route path="/admin/content-keywords" component={AdminContentKeywords} />
       <Route path="/admin/ai-agent" component={AdminAiAgent} />
+      <Route path="/admin/products" component={AdminProducts} />
 
       {/* All other pages — inside AppLayout */}
       <Route>
@@ -125,6 +128,7 @@ function AppRoutes() {
             <Route path="/" component={Home} />
             <Route path="/deals/:id" component={DealDetail} />
             <Route path="/affiliate" component={Affiliate} />
+            <Route path="/products" component={ProductsPage} />
             <Route path="/coupons" component={Coupons} />
             <Route path="/gamification" component={GamificationPage} />
             <Route path="/rewards" component={() => <ProtectedRoute component={RewardsPage} />} />
