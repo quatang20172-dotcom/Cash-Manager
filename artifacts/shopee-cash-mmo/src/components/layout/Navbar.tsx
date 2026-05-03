@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Wallet, LogOut, LayoutDashboard, Megaphone, User, Link2, ShoppingCart, Tag, Home, ShoppingBag, Trophy, BookOpen, Wrench, GraduationCap, Heart, Headphones, BarChart2, Banknote, Bell, Store, Gift, Shield, Pencil, Search, Video, Lightbulb, BookMarked, ChevronDown, FileText, DollarSign, TrendingUp, Sparkles, Image as ImageIcon, LifeBuoy } from "lucide-react";
+import { Wallet, LogOut, LayoutDashboard, Megaphone, User, Link2, ShoppingCart, Tag, Home, ShoppingBag, Trophy, BookOpen, Wrench, GraduationCap, Heart, Headphones, BarChart2, Banknote, Bell, Store, Gift, Shield, Pencil, Search, Video, Lightbulb, BookMarked, ChevronDown, FileText, DollarSign, TrendingUp, Sparkles, Image as ImageIcon, LifeBuoy, Target, Users } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 function ShopeeIcon({ size = 16 }: { size?: number }) {
@@ -82,6 +82,8 @@ export function Navbar() {
   const sellerLinks: NavItem[] = [
     { href: "/seller", label: "Tổng quan", icon: LayoutDashboard },
     { href: "/seller/links", label: "Hoàn tiền", icon: Link2 },
+    { href: "/seller/price-watch", label: "Săn deal", icon: Target },
+    { href: "/seller/group-buy", label: "Mua chung", icon: Users },
     { href: "/seller/analytics", label: "Phân tích", icon: BarChart2 },
     { href: "/seller/campaigns", label: "Chiến dịch", icon: Megaphone },
     { href: "/seller/orders", label: "Đơn hàng", icon: ShoppingBag },

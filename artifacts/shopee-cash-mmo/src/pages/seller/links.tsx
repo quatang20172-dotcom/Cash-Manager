@@ -11,8 +11,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, MoreVertical, Copy, ExternalLink, Play, Pause, Trash2, Link2, MousePointerClick, ShoppingBag, QrCode, TrendingUp, Sparkles, Wallet, Download, FileDown, Layers } from "lucide-react";
-import { QRCodeCanvas } from "qrcode.react";
+import { Plus, MoreVertical, Copy, ExternalLink, Play, Pause, Trash2, Link2, MousePointerClick, ShoppingBag, QrCode, TrendingUp, Sparkles, Wallet, Download, FileDown, Layers, ShoppingCart, Share2, CheckCircle2, Image as ImageIcon, Receipt } from "lucide-react";
+import { QRCodeCanvas, QRCodeSVG } from "qrcode.react";
+import { toPng } from "html-to-image";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 function getToken() { return localStorage.getItem("token"); }
@@ -106,7 +107,7 @@ function QrDialog({ link, shortUrl }: { link: ShopLink; shortUrl: string }) {
   );
 }
 
-function BulkLinkDialog({ onCreated }: { onCreated: () => void }) {
+function BulkLinkDialog({ onCreated }: { onCreated: (link?: ShopLink) => void }) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [urls, setUrls] = useState("");
@@ -165,13 +166,22 @@ function BulkLinkDialog({ onCreated }: { onCreated: () => void }) {
   );
 }
 
-function CreateLinkDialog({ onCreated }: { onCreated: () => void }) {
+function CreateLinkDialog({ onCreated }: { onCreated: (link?: ShopLink) => void }) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const [form, setForm] = useState({ productTitle: "", productUrl: "", productImageUrl: "", platform: "shopee" });
   const [autoDetected, setAutoDetected] = useState(false);
+  const [autoFilledTitle, setAutoFilledTitle] = useState(false);
+  const [autoFilledImage, setAutoFilledImage] = useState(false);
+
+  const reset = () => {
+    setForm({ productTitle: "", productUrl: "", productImageUrl: "", platform: "shopee" });
+    setAutoDetected(false);
+    setAutoFilledTitle(false);
+    setAutoFilledImage(false);
+  };
 
   const onUrlBlur = async () => {
     const url = form.productUrl.trim();
@@ -184,8 +194,16 @@ function CreateLinkDialog({ onCreated }: { onCreated: () => void }) {
       });
       if (res.ok) {
         const d = await res.json();
-        setForm(f => ({ ...f, platform: d.platform }));
+        setForm(f => ({
+          ...f,
+          platform: d.platform,
+          // Only auto-fill if the user hasn't typed anything
+          productTitle: f.productTitle || d.suggestedTitle || "",
+          productImageUrl: f.productImageUrl || d.suggestedImage || "",
+        }));
         setAutoDetected(true);
+        if (d.suggestedTitle) setAutoFilledTitle(true);
+        if (d.suggestedImage) setAutoFilledImage(true);
       } else {
         setAutoDetected(false);
       }
@@ -209,11 +227,10 @@ function CreateLinkDialog({ onCreated }: { onCreated: () => void }) {
         }),
       });
       if (!res.ok) throw new Error((await res.json()).message);
-      toast({ title: "Tạo link thành công!", description: `Bạn sẽ nhận hoa hồng ${PLATFORMS[form.platform].defaultRate}% mỗi đơn hàng qua link này.` });
+      const created: ShopLink = await res.json();
       setOpen(false);
-      setForm({ productTitle: "", productUrl: "", productImageUrl: "", platform: "shopee" });
-      setAutoDetected(false);
-      onCreated();
+      reset();
+      onCreated(created);
     } catch (err) {
       toast({ title: "Lỗi", description: err instanceof Error ? err.message : "Lỗi không xác định", variant: "destructive" });
     } finally {
@@ -261,12 +278,21 @@ function CreateLinkDialog({ onCreated }: { onCreated: () => void }) {
           )}
 
           <div className="space-y-2">
-            <Label>Tên sản phẩm *</Label>
-            <Input value={form.productTitle} onChange={e => setForm(f => ({ ...f, productTitle: e.target.value }))} placeholder="Ví dụ: Áo thun nam basic" required />
+            <div className="flex items-center justify-between">
+              <Label>Tên sản phẩm *</Label>
+              {autoFilledTitle && <span className="text-[10px] font-bold text-green-600 flex items-center gap-1"><Sparkles className="w-3 h-3" /> Đã tự điền</span>}
+            </div>
+            <Input value={form.productTitle} onChange={e => { setForm(f => ({ ...f, productTitle: e.target.value })); setAutoFilledTitle(false); }} placeholder="Ví dụ: Áo thun nam basic" required />
           </div>
           <div className="space-y-2">
-            <Label>URL ảnh sản phẩm (tuỳ chọn)</Label>
-            <Input value={form.productImageUrl} onChange={e => setForm(f => ({ ...f, productImageUrl: e.target.value }))} placeholder="https://..." />
+            <div className="flex items-center justify-between">
+              <Label>URL ảnh sản phẩm (tuỳ chọn)</Label>
+              {autoFilledImage && <span className="text-[10px] font-bold text-green-600 flex items-center gap-1"><Sparkles className="w-3 h-3" /> Đã tự điền</span>}
+            </div>
+            <Input value={form.productImageUrl} onChange={e => { setForm(f => ({ ...f, productImageUrl: e.target.value })); setAutoFilledImage(false); }} placeholder="https://..." />
+            {form.productImageUrl && (
+              <img src={form.productImageUrl} alt="" className="w-20 h-20 rounded-lg object-cover bg-gray-50 border border-gray-100" onError={e => (e.currentTarget.style.display = "none")} />
+            )}
           </div>
 
           {!autoDetected && (
@@ -289,6 +315,262 @@ function CreateLinkDialog({ onCreated }: { onCreated: () => void }) {
             </Button>
           </DialogFooter>
         </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function SuccessLinkModal({ link, shortUrl, onClose }: { link: ShopLink | null; shortUrl: string; onClose: () => void }) {
+  const { toast } = useToast();
+  const [copied, setCopied] = useState(false);
+  if (!link) return null;
+  const plat = PLATFORMS[link.platform] || PLATFORMS.shopee;
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(shortUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      toast({ title: "Không thể sao chép", variant: "destructive" });
+    }
+  };
+
+  const share = async () => {
+    const text = `Mua ${link.productTitle} qua link hoàn tiền của mình để tiết kiệm tới ${link.cashbackPercent}%! ${shortUrl}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: link.productTitle, text, url: shortUrl });
+        return;
+      } catch (err) {
+        if ((err as Error).name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      toast({ title: "Đã copy nội dung chia sẻ", description: "Trình duyệt không hỗ trợ chia sẻ trực tiếp — đã copy text vào clipboard." });
+    } catch {
+      toast({ title: "Không thể chia sẻ", variant: "destructive" });
+    }
+  };
+
+  return (
+    <Dialog open={!!link} onOpenChange={(v) => { if (!v) onClose(); }}>
+      <DialogContent className="max-w-md p-0 overflow-hidden">
+        <div className="bg-gradient-to-br from-orange-500 via-orange-500 to-amber-500 px-6 pt-6 pb-5 text-white">
+          <div className="flex items-center justify-center w-14 h-14 rounded-full bg-white/20 mx-auto mb-3 backdrop-blur-sm">
+            <CheckCircle2 className="w-8 h-8 text-white" />
+          </div>
+          <h3 className="text-xl font-black text-center mb-1">Tạo link hoàn tiền thành công!</h3>
+          <p className="text-sm text-orange-50 text-center">
+            Bạn nhận <span className="font-bold">hoa hồng {link.cashbackPercent}%</span> mỗi đơn hàng qua link này
+          </p>
+        </div>
+
+        <div className="p-6 space-y-5">
+          <div className="flex gap-3 items-start">
+            {link.productImageUrl ? (
+              <img src={link.productImageUrl} alt={link.productTitle} className="w-14 h-14 rounded-xl object-cover bg-gray-50 shrink-0" />
+            ) : (
+              <div className="w-14 h-14 rounded-xl bg-gray-100 flex items-center justify-center shrink-0">
+                <ShoppingBag className="w-6 h-6 text-gray-300" />
+              </div>
+            )}
+            <div className="flex-1 min-w-0">
+              <p className="font-semibold text-sm text-gray-800 line-clamp-2 leading-snug">{link.productTitle}</p>
+              <span className={`inline-block mt-1 text-[10px] font-bold px-1.5 py-0.5 rounded-md ${plat.bg} ${plat.color}`}>{plat.label}</span>
+            </div>
+          </div>
+
+          <div className="bg-gradient-to-r from-orange-50 to-amber-50 border-2 border-dashed border-orange-200 rounded-xl p-4">
+            <p className="text-[10px] font-bold text-orange-600 uppercase tracking-wider mb-1.5">Link hoàn tiền của bạn</p>
+            <div className="flex items-center gap-2">
+              <Link2 className="w-4 h-4 text-orange-500 shrink-0" />
+              <p className="text-sm font-mono text-gray-800 truncate flex-1">{shortUrl}</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            <a
+              href={shortUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="flex flex-col items-center gap-1.5 bg-orange-500 hover:bg-orange-600 active:bg-orange-700 text-white rounded-xl py-3 px-2 font-bold text-xs transition-colors"
+            >
+              <ShoppingCart className="w-5 h-5" />
+              Mua ngay
+            </a>
+            <button
+              onClick={copy}
+              className="flex flex-col items-center gap-1.5 bg-gray-100 hover:bg-gray-200 active:bg-gray-300 text-gray-700 rounded-xl py-3 px-2 font-bold text-xs transition-colors"
+            >
+              {copied ? <CheckCircle2 className="w-5 h-5 text-green-600" /> : <Copy className="w-5 h-5" />}
+              {copied ? "Đã copy" : "Sao chép"}
+            </button>
+            <button
+              onClick={share}
+              className="flex flex-col items-center gap-1.5 bg-blue-500 hover:bg-blue-600 active:bg-blue-700 text-white rounded-xl py-3 px-2 font-bold text-xs transition-colors"
+            >
+              <Share2 className="w-5 h-5" />
+              Chia sẻ
+            </button>
+          </div>
+
+          <p className="text-[11px] text-gray-400 text-center">
+            Mẹo: chia sẻ link này lên fanpage, group, TikTok bio để nhận hoa hồng cho mỗi đơn hàng
+          </p>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ReceiptCardDialog({ link, shortUrl }: { link: ShopLink; shortUrl: string }) {
+  const { toast } = useToast();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const plat = PLATFORMS[link.platform] || PLATFORMS.shopee;
+
+  const totalSavings = Math.round(link.revenue * link.cashbackPercent / 100);
+
+  const generatePng = async (): Promise<{ blob: Blob; dataUrl: string } | null> => {
+    if (!cardRef.current) return null;
+    try {
+      const dataUrl = await toPng(cardRef.current, {
+        cacheBust: true,
+        pixelRatio: 2,
+        backgroundColor: "#ffffff",
+      });
+      const res = await fetch(dataUrl);
+      const blob = await res.blob();
+      return { blob, dataUrl };
+    } catch (err) {
+      toast({ title: "Không thể tạo ảnh", description: err instanceof Error ? err.message : "Lỗi không xác định", variant: "destructive" });
+      return null;
+    }
+  };
+
+  const download = async () => {
+    setBusy(true);
+    const out = await generatePng();
+    if (out) {
+      const a = document.createElement("a");
+      a.href = out.dataUrl;
+      a.download = `shopeecash-${link.shortCode}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+    setBusy(false);
+  };
+
+  const share = async () => {
+    setBusy(true);
+    const out = await generatePng();
+    setBusy(false);
+    if (!out) return;
+    const file = new File([out.blob], `shopeecash-${link.shortCode}.png`, { type: "image/png" });
+    const text = `Tôi vừa tiết kiệm ${totalSavings.toLocaleString("vi-VN")}đ nhờ ShopeeCash MMO! ${shortUrl}`;
+    if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+      try {
+        await navigator.share({ files: [file], text, title: "Hoá đơn tiết kiệm" });
+        return;
+      } catch (err) {
+        if ((err as Error).name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      toast({ title: "Đã copy text", description: "Trình duyệt không hỗ trợ share file. Hãy tải ảnh và đính kèm thủ công." });
+    } catch {
+      toast({ title: "Không hỗ trợ chia sẻ", variant: "destructive" });
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <button className="flex items-center gap-1 text-xs text-gray-500 hover:text-orange-600 transition-colors">
+          <Receipt className="w-3.5 h-3.5" /> Thẻ
+        </button>
+      </DialogTrigger>
+      <DialogContent className="max-w-sm p-0 overflow-hidden max-h-[92vh] overflow-y-auto">
+        <DialogHeader className="px-5 pt-5">
+          <DialogTitle className="text-base">Thẻ tiết kiệm để chia sẻ</DialogTitle>
+          <DialogDescription className="text-xs">Tải về hoặc chia sẻ trực tiếp lên TikTok, Facebook</DialogDescription>
+        </DialogHeader>
+
+        <div className="p-4">
+          {/* The actual receipt card to render */}
+          <div
+            ref={cardRef}
+            className="relative w-full rounded-2xl overflow-hidden shadow-lg"
+            style={{ aspectRatio: "9 / 16", maxWidth: "320px", margin: "0 auto", background: "linear-gradient(160deg, #fff7ed 0%, #fed7aa 50%, #fb923c 100%)" }}
+          >
+            <div className="absolute inset-0 flex flex-col px-5 py-6">
+              <div className="flex items-center gap-2 mb-3">
+                <div className="w-8 h-8 rounded-full bg-orange-500 flex items-center justify-center">
+                  <Wallet className="w-4 h-4 text-white" />
+                </div>
+                <span className="text-sm font-black text-orange-700">ShopeeCash MMO</span>
+              </div>
+
+              <div className="text-center mt-6 mb-4">
+                <p className="text-[11px] font-bold text-orange-700 uppercase tracking-widest mb-2">Hôm nay tôi tiết kiệm</p>
+                <p className="text-5xl font-black text-orange-600 leading-none">
+                  {totalSavings.toLocaleString("vi-VN")}<span className="text-2xl">đ</span>
+                </p>
+                <p className="text-xs text-orange-700/80 mt-2">nhờ link hoàn tiền {link.cashbackPercent}%</p>
+              </div>
+
+              {link.productImageUrl ? (
+                <div className="bg-white/80 backdrop-blur-sm rounded-xl p-3 mt-2 flex gap-2 items-center shadow-sm">
+                  <img src={link.productImageUrl} alt="" crossOrigin="anonymous" className="w-12 h-12 rounded-lg object-cover bg-gray-100" onError={e => (e.currentTarget.style.display = "none")} />
+                  <p className="text-[11px] font-semibold text-gray-700 line-clamp-2 flex-1 leading-tight">{link.productTitle}</p>
+                </div>
+              ) : (
+                <div className="bg-white/80 backdrop-blur-sm rounded-xl p-3 mt-2 shadow-sm">
+                  <p className="text-[11px] font-semibold text-gray-700 line-clamp-2 leading-tight text-center">{link.productTitle}</p>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-2 mt-3">
+                <div className="bg-white/70 backdrop-blur-sm rounded-lg p-2 text-center">
+                  <p className="text-base font-black text-orange-600">{link.orderCount}</p>
+                  <p className="text-[9px] text-orange-700/70 uppercase font-bold">đơn</p>
+                </div>
+                <div className="bg-white/70 backdrop-blur-sm rounded-lg p-2 text-center">
+                  <p className="text-base font-black text-orange-600">{link.clickCount}</p>
+                  <p className="text-[9px] text-orange-700/70 uppercase font-bold">clicks</p>
+                </div>
+              </div>
+
+              <div className="mt-auto pt-3 flex items-end justify-between gap-2">
+                <div className="flex-1 min-w-0">
+                  <p className="text-[9px] text-orange-700/70 uppercase font-bold mb-0.5">Quét để mua + nhận hoàn tiền</p>
+                  <p className="text-[10px] font-mono text-orange-700 truncate">{shortUrl.replace(/^https?:\/\//, "")}</p>
+                </div>
+                <div className="bg-white p-1.5 rounded-lg shrink-0 shadow-sm">
+                  <QRCodeSVG value={shortUrl} size={56} bgColor="#ffffff" fgColor="#9a3412" />
+                </div>
+              </div>
+
+              <div className="absolute top-3 right-4 text-[9px] font-bold text-orange-700/60 uppercase tracking-wider">
+                {plat.label}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <DialogFooter className="px-5 pb-5 gap-2">
+          <Button variant="outline" onClick={download} disabled={busy} className="flex-1">
+            <Download className="w-4 h-4 mr-1.5" /> {busy ? "..." : "Tải PNG"}
+          </Button>
+          <Button onClick={share} disabled={busy} className="flex-1 bg-orange-500 hover:bg-orange-600">
+            <Share2 className="w-4 h-4 mr-1.5" /> Chia sẻ
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
@@ -377,6 +659,7 @@ function LinkCard({ link, shortUrl, onUpdate, onDelete }: { link: ShopLink; shor
             <span className="text-xs text-gray-500 font-mono truncate">{shortUrl}</span>
           </div>
           <div className="flex items-center gap-3 shrink-0">
+            <ReceiptCardDialog link={link} shortUrl={shortUrl} />
             <QrDialog link={link} shortUrl={shortUrl} />
             <CopyButton text={shortUrl} label="Copy" />
           </div>
@@ -393,6 +676,7 @@ export default function SellerLinks() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"all" | "active" | "paused">("all");
   const [exporting, setExporting] = useState(false);
+  const [successLink, setSuccessLink] = useState<ShopLink | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -437,8 +721,18 @@ export default function SellerLinks() {
 
   const getShortUrl = (code: string) => `${window.location.origin}${BASE}/api/seller-links/r/${code}`;
 
+  const onCreated = (link?: ShopLink) => {
+    load();
+    if (link) setSuccessLink(link);
+  };
+
   return (
     <div className="max-w-5xl mx-auto space-y-6 pb-12">
+      <SuccessLinkModal
+        link={successLink}
+        shortUrl={successLink ? getShortUrl(successLink.shortCode) : ""}
+        onClose={() => setSuccessLink(null)}
+      />
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-black text-gray-900">Link Affiliate Shop</h1>
@@ -450,10 +744,10 @@ export default function SellerLinks() {
               <Button variant="outline" size="sm" onClick={exportCsv} disabled={exporting} className="text-gray-600">
                 <FileDown className="w-4 h-4 mr-1.5" /> {exporting ? "Đang xuất..." : "Xuất CSV"}
               </Button>
-              <BulkLinkDialog onCreated={load} />
+              <BulkLinkDialog onCreated={onCreated} />
             </>
           )}
-          <CreateLinkDialog onCreated={load} />
+          <CreateLinkDialog onCreated={onCreated} />
         </div>
       </div>
 
@@ -511,8 +805,8 @@ export default function SellerLinks() {
           <h3 className="text-lg font-bold text-gray-700 mb-2">Chưa có link nào</h3>
           <p className="text-sm text-gray-400 mb-6 max-w-sm mx-auto">Dán URL sản phẩm shop bạn để tạo link affiliate đầu tiên. Mỗi đơn qua link, bạn nhận ngay hoa hồng.</p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <CreateLinkDialog onCreated={load} />
-            <BulkLinkDialog onCreated={load} />
+            <CreateLinkDialog onCreated={onCreated} />
+            <BulkLinkDialog onCreated={onCreated} />
           </div>
         </div>
       ) : (

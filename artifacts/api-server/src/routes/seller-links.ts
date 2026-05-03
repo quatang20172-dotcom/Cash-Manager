@@ -14,9 +14,22 @@ function makeShortCode() {
 const PLATFORM_DEFAULTS: Record<string, number> = { shopee: 12, lazada: 10, tiktok: 9 };
 
 const PLATFORM_DOMAINS: Record<string, string[]> = {
-  shopee: ["shopee.vn", "shp.ee"],
-  lazada: ["lazada.vn", "s.lazada.vn"],
-  tiktok: ["tiktok.com", "shop.tiktok.com", "vt.tiktok.com"],
+  shopee: [
+    "shopee.vn", "shopee.sg", "shopee.co.id", "shopee.com.my", "shopee.com.ph",
+    "shopee.co.th", "shopee.tw", "shopee.com.br", "shopee.com.mx",
+    "shp.ee", "sh.shopee.vn", "s.shopee.vn",
+  ],
+  lazada: [
+    "lazada.vn", "lazada.sg", "lazada.com.my", "lazada.co.id",
+    "lazada.co.th", "lazada.com.ph",
+    "s.lazada.vn", "s.lazada.com.my", "s.lazada.co.th", "s.lazada.com.ph",
+    "pages.lazada.vn", "pages.lazada.com.my",
+  ],
+  tiktok: [
+    "tiktok.com", "www.tiktok.com", "m.tiktok.com",
+    "vt.tiktok.com", "vm.tiktok.com",
+    "shop.tiktok.com", "shopvn.tiktok.com",
+  ],
 };
 
 function isAllowedProductUrl(url: string, platform: string): boolean {
@@ -249,7 +262,76 @@ router.get("/export", requireAuth, requireSeller, async (req: AuthRequest, res: 
   res.send("\uFEFF" + csv); // BOM for Excel Vietnamese support
 });
 
+// Best-effort Open Graph scrape — returns title/image when available, null otherwise.
+// Never throws; caller should treat fields as optional hints.
+async function scrapeOpenGraph(url: string): Promise<{ title: string | null; image: string | null }> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4000);
+  try {
+    // Manually follow up to 5 redirects, re-validating host against platform allowlist each hop (SSRF defence)
+    let current = url;
+    let r: Response | null = null;
+    for (let hop = 0; hop < 6; hop++) {
+      if (!detectPlatformFromUrl(current)) return { title: null, image: null };
+      r = await fetch(current, {
+        method: "GET",
+        redirect: "manual",
+        signal: controller.signal,
+        headers: {
+          "User-Agent": "Mozilla/5.0 (compatible; ShopeeCashMMO/1.0; +https://shopeecashmmo.vn)",
+          "Accept": "text/html,application/xhtml+xml",
+          "Accept-Language": "vi-VN,vi;q=0.9,en;q=0.8",
+        },
+      });
+      if (r.status >= 300 && r.status < 400) {
+        const loc = r.headers.get("location");
+        if (!loc) break;
+        try { current = new URL(loc, current).toString(); } catch { return { title: null, image: null }; }
+        continue;
+      }
+      break;
+    }
+    if (!r) return { title: null, image: null };
+    if (!r.ok) return { title: null, image: null };
+    const ct = r.headers.get("content-type") || "";
+    if (!ct.includes("text/html")) return { title: null, image: null };
+    const reader = r.body?.getReader();
+    if (!reader) return { title: null, image: null };
+    let html = "";
+    let total = 0;
+    const MAX = 256 * 1024; // 256KB cap, OG tags are usually in <head>
+    const decoder = new TextDecoder();
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      html += decoder.decode(value, { stream: true });
+      if (total >= MAX) { try { await reader.cancel(); } catch {} break; }
+    }
+    const pick = (re: RegExp) => {
+      const m = html.match(re);
+      return m ? m[1].replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim() : null;
+    };
+    const title =
+      pick(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i) ||
+      pick(/<meta[^>]+name=["']twitter:title["'][^>]+content=["']([^"']+)["']/i) ||
+      pick(/<title>([^<]+)<\/title>/i);
+    const image =
+      pick(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) ||
+      pick(/<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i);
+    return {
+      title: title ? title.slice(0, 200) : null,
+      image: image && /^https?:\/\//.test(image) ? image : null,
+    };
+  } catch {
+    return { title: null, image: null };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // Preview product info from URL — auto-detects platform & returns commission rate
+// Tries Open Graph scrape best-effort to suggest title/image (non-blocking on failure).
 router.get("/preview", requireAuth, requireSeller, async (req: AuthRequest, res: Response) => {
   const url = String(req.query.url || "");
   if (!url) { res.status(400).json({ message: "Thiếu URL" }); return; }
@@ -260,12 +342,14 @@ router.get("/preview", requireAuth, requireSeller, async (req: AuthRequest, res:
     return;
   }
 
+  const og = await scrapeOpenGraph(url);
+
   res.json({
     platform,
     productUrl: url,
     commissionPercent: PLATFORM_DEFAULTS[platform],
-    suggestedTitle: null,
-    suggestedImage: null,
+    suggestedTitle: og.title,
+    suggestedImage: og.image,
   });
 });
 
