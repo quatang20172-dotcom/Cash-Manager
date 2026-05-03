@@ -493,3 +493,113 @@ export const ListSellerOrdersResponse = zod.object({
   page: zod.number(),
   limit: zod.number(),
 });
+
+/**
+ * @summary List seller's affiliate shop links
+ */
+export const ListSellerLinksResponseItem = zod.object({
+  id: zod.number(),
+  sellerId: zod.number(),
+  productTitle: zod.string(),
+  productUrl: zod.string(),
+  productImageUrl: zod.string().nullish(),
+  platform: zod.enum(["shopee", "lazada", "tiktok"]),
+  shortCode: zod.string(),
+  shortUrl: zod.string(),
+  commissionRate: zod.number(),
+  commissionEarned: zod.number(),
+  clickCount: zod.number(),
+  orderCount: zod.number(),
+  revenue: zod.number(),
+  status: zod.enum(["active", "paused", "deleted"]),
+  createdAt: zod.coerce.date(),
+});
+export const ListSellerLinksResponse = zod.array(ListSellerLinksResponseItem);
+
+/**
+ * @summary Create a new affiliate link
+ */
+export const CreateSellerLinkBody = zod.object({
+  productTitle: zod.string(),
+  productUrl: zod.string().url(),
+  productImageUrl: zod.string().nullish(),
+  platform: zod.enum(["shopee", "lazada", "tiktok"]),
+});
+
+/**
+ * @summary Update an affiliate link
+ */
+export const UpdateSellerLinkParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateSellerLinkBody = zod.object({
+  status: zod.enum(["active", "paused", "deleted"]).optional(),
+  productTitle: zod.string().optional(),
+  productImageUrl: zod.string().nullish(),
+});
+
+export const UpdateSellerLinkResponse = zod.object({
+  id: zod.number(),
+  sellerId: zod.number(),
+  productTitle: zod.string(),
+  productUrl: zod.string(),
+  productImageUrl: zod.string().nullish(),
+  platform: zod.enum(["shopee", "lazada", "tiktok"]),
+  shortCode: zod.string(),
+  shortUrl: zod.string(),
+  commissionRate: zod.number(),
+  commissionEarned: zod.number(),
+  clickCount: zod.number(),
+  orderCount: zod.number(),
+  revenue: zod.number(),
+  status: zod.enum(["active", "paused", "deleted"]),
+  createdAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Delete (soft-delete) an affiliate link
+ */
+export const DeleteSellerLinkParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const DeleteSellerLinkResponse = zod.object({
+  message: zod.string(),
+});
+
+/**
+ * @summary Create multiple affiliate links from a list of product URLs
+ */
+export const bulkCreateSellerLinksBodyUrlsMax = 50;
+
+export const BulkCreateSellerLinksBody = zod.object({
+  urls: zod
+    .array(zod.string().url())
+    .min(1)
+    .max(bulkCreateSellerLinksBodyUrlsMax),
+});
+
+export const BulkCreateSellerLinksResponse = zod.object({
+  created: zod.number(),
+  failed: zod.number(),
+  links: zod.array(
+    zod.object({
+      id: zod.number(),
+      sellerId: zod.number(),
+      productTitle: zod.string(),
+      productUrl: zod.string(),
+      productImageUrl: zod.string().nullish(),
+      platform: zod.enum(["shopee", "lazada", "tiktok"]),
+      shortCode: zod.string(),
+      shortUrl: zod.string(),
+      commissionRate: zod.number(),
+      commissionEarned: zod.number(),
+      clickCount: zod.number(),
+      orderCount: zod.number(),
+      revenue: zod.number(),
+      status: zod.enum(["active", "paused", "deleted"]),
+      createdAt: zod.coerce.date(),
+    }),
+  ),
+});

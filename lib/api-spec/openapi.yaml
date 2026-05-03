@@ -23,6 +23,8 @@ tags:
     description: Withdrawal requests
   - name: seller
     description: Seller campaign management
+  - name: seller-links
+    description: Seller affiliate shop links
 
 paths:
   /healthz:
@@ -469,6 +471,113 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OrdersListResponse"
+
+  /seller-links:
+    get:
+      operationId: listSellerLinks
+      tags: [seller-links]
+      summary: List seller's affiliate shop links
+      responses:
+        "200":
+          description: Links list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SellerShopLink"
+    post:
+      operationId: createSellerLink
+      tags: [seller-links]
+      summary: Create a new affiliate link
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSellerLinkBody"
+      responses:
+        "201":
+          description: Link created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SellerShopLink"
+
+  /seller-links/{id}:
+    put:
+      operationId: updateSellerLink
+      tags: [seller-links]
+      summary: Update an affiliate link
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSellerLinkBody"
+      responses:
+        "200":
+          description: Link updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SellerShopLink"
+    delete:
+      operationId: deleteSellerLink
+      tags: [seller-links]
+      summary: Delete (soft-delete) an affiliate link
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Link deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /seller-links/bulk:
+    post:
+      operationId: bulkCreateSellerLinks
+      tags: [seller-links]
+      summary: Create multiple affiliate links from a list of product URLs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkCreateLinksBody"
+      responses:
+        "200":
+          description: Bulk create result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkCreateLinksResponse"
+
+  /seller-links/export:
+    get:
+      operationId: exportSellerLinks
+      tags: [seller-links]
+      summary: Export seller links as UTF-8 CSV file
+      responses:
+        "200":
+          description: CSV file download
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
 
 components:
   schemas:
@@ -934,3 +1043,95 @@ components:
         message:
           type: string
       required: [availableFunds, addedAmount, message]
+
+    SellerShopLink:
+      type: object
+      properties:
+        id:
+          type: integer
+        sellerId:
+          type: integer
+        productTitle:
+          type: string
+        productUrl:
+          type: string
+        productImageUrl:
+          type: string
+          nullable: true
+        platform:
+          type: string
+          enum: [shopee, lazada, tiktok]
+        shortCode:
+          type: string
+        shortUrl:
+          type: string
+        commissionRate:
+          type: number
+        commissionEarned:
+          type: number
+        clickCount:
+          type: integer
+        orderCount:
+          type: integer
+        revenue:
+          type: number
+        status:
+          type: string
+          enum: [active, paused, deleted]
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, sellerId, productTitle, productUrl, platform, shortCode, shortUrl, commissionRate, commissionEarned, clickCount, orderCount, revenue, status, createdAt]
+
+    CreateSellerLinkBody:
+      type: object
+      properties:
+        productTitle:
+          type: string
+        productUrl:
+          type: string
+          format: uri
+        productImageUrl:
+          type: string
+          nullable: true
+        platform:
+          type: string
+          enum: [shopee, lazada, tiktok]
+      required: [productTitle, productUrl, platform]
+
+    UpdateSellerLinkBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [active, paused, deleted]
+        productTitle:
+          type: string
+        productImageUrl:
+          type: string
+          nullable: true
+
+    BulkCreateLinksBody:
+      type: object
+      properties:
+        urls:
+          type: array
+          items:
+            type: string
+            format: uri
+          minItems: 1
+          maxItems: 50
+      required: [urls]
+
+    BulkCreateLinksResponse:
+      type: object
+      properties:
+        created:
+          type: integer
+        failed:
+          type: integer
+        links:
+          type: array
+          items:
+            $ref: "#/components/schemas/SellerShopLink"
+      required: [created, failed, links]

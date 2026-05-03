@@ -124,8 +124,8 @@ function BulkLinkDialog({ onCreated }: { onCreated: () => void }) {
       setOpen(false);
       setUrls("");
       onCreated();
-    } catch (e: any) {
-      toast({ title: "Lỗi", description: e.message, variant: "destructive" });
+    } catch (err) {
+      toast({ title: "Lỗi", description: err instanceof Error ? err.message : "Lỗi không xác định", variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -213,8 +213,8 @@ function CreateLinkDialog({ onCreated }: { onCreated: () => void }) {
       setForm({ productTitle: "", productUrl: "", productImageUrl: "", platform: "shopee" });
       setAutoDetected(false);
       onCreated();
-    } catch (e: any) {
-      toast({ title: "Lỗi", description: e.message, variant: "destructive" });
+    } catch (err) {
+      toast({ title: "Lỗi", description: err instanceof Error ? err.message : "Lỗi không xác định", variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -422,8 +422,8 @@ export default function SellerLinks() {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-    } catch (e: any) {
-      toast({ title: "Lỗi xuất CSV", description: e.message, variant: "destructive" });
+    } catch (err) {
+      toast({ title: "Lỗi xuất CSV", description: err instanceof Error ? err.message : "Lỗi không xác định", variant: "destructive" });
     } finally {
       setExporting(false);
     }

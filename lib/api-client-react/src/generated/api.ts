@@ -19,9 +19,12 @@ import type {
 import type {
   AddFundsBody,
   AuthResponse,
+  BulkCreateLinksBody,
+  BulkCreateLinksResponse,
   Campaign,
   CreateCampaignBody,
   CreateOrderBody,
+  CreateSellerLinkBody,
   CreateWithdrawalBody,
   Deal,
   DealCategory,
@@ -39,8 +42,10 @@ import type {
   RegisterBody,
   SellerDashboard,
   SellerFundResponse,
+  SellerShopLink,
   TransactionsListResponse,
   UpdateCampaignBody,
+  UpdateSellerLinkBody,
   User,
   WalletSummary,
   Withdrawal,
@@ -1961,6 +1966,499 @@ export function useListSellerOrders<
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getListSellerOrdersQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary List seller's affiliate shop links
+ */
+export const getListSellerLinksUrl = () => {
+  return `/api/seller-links`;
+};
+
+export const listSellerLinks = async (
+  options?: RequestInit,
+): Promise<SellerShopLink[]> => {
+  return customFetch<SellerShopLink[]>(getListSellerLinksUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListSellerLinksQueryKey = () => {
+  return [`/api/seller-links`] as const;
+};
+
+export const getListSellerLinksQueryOptions = <
+  TData = Awaited<ReturnType<typeof listSellerLinks>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listSellerLinks>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListSellerLinksQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listSellerLinks>>> = ({
+    signal,
+  }) => listSellerLinks({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listSellerLinks>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListSellerLinksQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listSellerLinks>>
+>;
+export type ListSellerLinksQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List seller's affiliate shop links
+ */
+
+export function useListSellerLinks<
+  TData = Awaited<ReturnType<typeof listSellerLinks>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listSellerLinks>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListSellerLinksQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a new affiliate link
+ */
+export const getCreateSellerLinkUrl = () => {
+  return `/api/seller-links`;
+};
+
+export const createSellerLink = async (
+  createSellerLinkBody: CreateSellerLinkBody,
+  options?: RequestInit,
+): Promise<SellerShopLink> => {
+  return customFetch<SellerShopLink>(getCreateSellerLinkUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createSellerLinkBody),
+  });
+};
+
+export const getCreateSellerLinkMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createSellerLink>>,
+    TError,
+    { data: BodyType<CreateSellerLinkBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createSellerLink>>,
+  TError,
+  { data: BodyType<CreateSellerLinkBody> },
+  TContext
+> => {
+  const mutationKey = ["createSellerLink"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createSellerLink>>,
+    { data: BodyType<CreateSellerLinkBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createSellerLink(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateSellerLinkMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createSellerLink>>
+>;
+export type CreateSellerLinkMutationBody = BodyType<CreateSellerLinkBody>;
+export type CreateSellerLinkMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a new affiliate link
+ */
+export const useCreateSellerLink = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createSellerLink>>,
+    TError,
+    { data: BodyType<CreateSellerLinkBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createSellerLink>>,
+  TError,
+  { data: BodyType<CreateSellerLinkBody> },
+  TContext
+> => {
+  return useMutation(getCreateSellerLinkMutationOptions(options));
+};
+
+/**
+ * @summary Update an affiliate link
+ */
+export const getUpdateSellerLinkUrl = (id: number) => {
+  return `/api/seller-links/${id}`;
+};
+
+export const updateSellerLink = async (
+  id: number,
+  updateSellerLinkBody: UpdateSellerLinkBody,
+  options?: RequestInit,
+): Promise<SellerShopLink> => {
+  return customFetch<SellerShopLink>(getUpdateSellerLinkUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateSellerLinkBody),
+  });
+};
+
+export const getUpdateSellerLinkMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateSellerLink>>,
+    TError,
+    { id: number; data: BodyType<UpdateSellerLinkBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateSellerLink>>,
+  TError,
+  { id: number; data: BodyType<UpdateSellerLinkBody> },
+  TContext
+> => {
+  const mutationKey = ["updateSellerLink"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateSellerLink>>,
+    { id: number; data: BodyType<UpdateSellerLinkBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateSellerLink(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateSellerLinkMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateSellerLink>>
+>;
+export type UpdateSellerLinkMutationBody = BodyType<UpdateSellerLinkBody>;
+export type UpdateSellerLinkMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Update an affiliate link
+ */
+export const useUpdateSellerLink = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateSellerLink>>,
+    TError,
+    { id: number; data: BodyType<UpdateSellerLinkBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateSellerLink>>,
+  TError,
+  { id: number; data: BodyType<UpdateSellerLinkBody> },
+  TContext
+> => {
+  return useMutation(getUpdateSellerLinkMutationOptions(options));
+};
+
+/**
+ * @summary Delete (soft-delete) an affiliate link
+ */
+export const getDeleteSellerLinkUrl = (id: number) => {
+  return `/api/seller-links/${id}`;
+};
+
+export const deleteSellerLink = async (
+  id: number,
+  options?: RequestInit,
+): Promise<MessageResponse> => {
+  return customFetch<MessageResponse>(getDeleteSellerLinkUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteSellerLinkMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteSellerLink>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteSellerLink>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteSellerLink"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteSellerLink>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteSellerLink(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteSellerLinkMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteSellerLink>>
+>;
+
+export type DeleteSellerLinkMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete (soft-delete) an affiliate link
+ */
+export const useDeleteSellerLink = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteSellerLink>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteSellerLink>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteSellerLinkMutationOptions(options));
+};
+
+/**
+ * @summary Create multiple affiliate links from a list of product URLs
+ */
+export const getBulkCreateSellerLinksUrl = () => {
+  return `/api/seller-links/bulk`;
+};
+
+export const bulkCreateSellerLinks = async (
+  bulkCreateLinksBody: BulkCreateLinksBody,
+  options?: RequestInit,
+): Promise<BulkCreateLinksResponse> => {
+  return customFetch<BulkCreateLinksResponse>(getBulkCreateSellerLinksUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(bulkCreateLinksBody),
+  });
+};
+
+export const getBulkCreateSellerLinksMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof bulkCreateSellerLinks>>,
+    TError,
+    { data: BodyType<BulkCreateLinksBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof bulkCreateSellerLinks>>,
+  TError,
+  { data: BodyType<BulkCreateLinksBody> },
+  TContext
+> => {
+  const mutationKey = ["bulkCreateSellerLinks"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof bulkCreateSellerLinks>>,
+    { data: BodyType<BulkCreateLinksBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return bulkCreateSellerLinks(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type BulkCreateSellerLinksMutationResult = NonNullable<
+  Awaited<ReturnType<typeof bulkCreateSellerLinks>>
+>;
+export type BulkCreateSellerLinksMutationBody = BodyType<BulkCreateLinksBody>;
+export type BulkCreateSellerLinksMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create multiple affiliate links from a list of product URLs
+ */
+export const useBulkCreateSellerLinks = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof bulkCreateSellerLinks>>,
+    TError,
+    { data: BodyType<BulkCreateLinksBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof bulkCreateSellerLinks>>,
+  TError,
+  { data: BodyType<BulkCreateLinksBody> },
+  TContext
+> => {
+  return useMutation(getBulkCreateSellerLinksMutationOptions(options));
+};
+
+/**
+ * @summary Export seller links as UTF-8 CSV file
+ */
+export const getExportSellerLinksUrl = () => {
+  return `/api/seller-links/export`;
+};
+
+export const exportSellerLinks = async (
+  options?: RequestInit,
+): Promise<Blob> => {
+  return customFetch<Blob>(getExportSellerLinksUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getExportSellerLinksQueryKey = () => {
+  return [`/api/seller-links/export`] as const;
+};
+
+export const getExportSellerLinksQueryOptions = <
+  TData = Awaited<ReturnType<typeof exportSellerLinks>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof exportSellerLinks>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getExportSellerLinksQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof exportSellerLinks>>
+  > = ({ signal }) => exportSellerLinks({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof exportSellerLinks>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ExportSellerLinksQueryResult = NonNullable<
+  Awaited<ReturnType<typeof exportSellerLinks>>
+>;
+export type ExportSellerLinksQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Export seller links as UTF-8 CSV file
+ */
+
+export function useExportSellerLinks<
+  TData = Awaited<ReturnType<typeof exportSellerLinks>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof exportSellerLinks>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getExportSellerLinksQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

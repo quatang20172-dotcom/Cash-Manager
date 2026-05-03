@@ -337,6 +337,87 @@ export interface SellerFundResponse {
   message: string;
 }
 
+export type SellerShopLinkPlatform =
+  (typeof SellerShopLinkPlatform)[keyof typeof SellerShopLinkPlatform];
+
+export const SellerShopLinkPlatform = {
+  shopee: "shopee",
+  lazada: "lazada",
+  tiktok: "tiktok",
+} as const;
+
+export type SellerShopLinkStatus =
+  (typeof SellerShopLinkStatus)[keyof typeof SellerShopLinkStatus];
+
+export const SellerShopLinkStatus = {
+  active: "active",
+  paused: "paused",
+  deleted: "deleted",
+} as const;
+
+export interface SellerShopLink {
+  id: number;
+  sellerId: number;
+  productTitle: string;
+  productUrl: string;
+  productImageUrl?: string | null;
+  platform: SellerShopLinkPlatform;
+  shortCode: string;
+  shortUrl: string;
+  commissionRate: number;
+  commissionEarned: number;
+  clickCount: number;
+  orderCount: number;
+  revenue: number;
+  status: SellerShopLinkStatus;
+  createdAt: string;
+}
+
+export type CreateSellerLinkBodyPlatform =
+  (typeof CreateSellerLinkBodyPlatform)[keyof typeof CreateSellerLinkBodyPlatform];
+
+export const CreateSellerLinkBodyPlatform = {
+  shopee: "shopee",
+  lazada: "lazada",
+  tiktok: "tiktok",
+} as const;
+
+export interface CreateSellerLinkBody {
+  productTitle: string;
+  productUrl: string;
+  productImageUrl?: string | null;
+  platform: CreateSellerLinkBodyPlatform;
+}
+
+export type UpdateSellerLinkBodyStatus =
+  (typeof UpdateSellerLinkBodyStatus)[keyof typeof UpdateSellerLinkBodyStatus];
+
+export const UpdateSellerLinkBodyStatus = {
+  active: "active",
+  paused: "paused",
+  deleted: "deleted",
+} as const;
+
+export interface UpdateSellerLinkBody {
+  status?: UpdateSellerLinkBodyStatus;
+  productTitle?: string;
+  productImageUrl?: string | null;
+}
+
+export interface BulkCreateLinksBody {
+  /**
+   * @minItems 1
+   * @maxItems 50
+   */
+  urls: string[];
+}
+
+export interface BulkCreateLinksResponse {
+  created: number;
+  failed: number;
+  links: SellerShopLink[];
+}
+
 export type ListDealsParams = {
   search?: string;
   category?: string;

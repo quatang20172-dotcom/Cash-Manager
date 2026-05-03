@@ -302,7 +302,6 @@ function EditCampaignDialog({ campaign, open, onOpenChange }: { campaign: Campai
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // Always include startDate/endDate so clearing the field sends null to the server
     const data: {
       budget: number;
       cashbackPercent: number;
@@ -323,7 +322,6 @@ function EditCampaignDialog({ campaign, open, onOpenChange }: { campaign: Campai
         <DialogHeader>
           <DialogTitle>Chỉnh sửa chiến dịch</DialogTitle>
         </DialogHeader>
-        {/* noValidate: datetime-local fields are optional; empty = null (sent to server to clear) */}
         <form onSubmit={onSubmit} noValidate className="space-y-4 py-2">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
