@@ -132,6 +132,163 @@ function detectPlatformClient(url: string): string {
   }
 }
 
+interface SuccessLinkData {
+  trackingUrl: string;
+  originalUrl: string;
+  productTitle: string | null;
+  productImage: string | null;
+  productPrice: number | null;
+  cashbackAmount: number | null;
+  cashbackPercent: number;
+  platform: string;
+}
+
+function SuccessAffiliateModal({ data, onClose }: { data: SuccessLinkData | null; onClose: () => void }) {
+  const { toast } = useToast();
+  const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (!data) { setCopied(false); return; }
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+      if (copyTimerRef.current) { clearTimeout(copyTimerRef.current); copyTimerRef.current = null; }
+    };
+  }, [data, onClose]);
+
+  if (!data) return null;
+
+  const onCopy = async () => {
+    const ok = await smartCopy(data.trackingUrl);
+    if (ok) {
+      setCopied(true);
+      toast({ title: "Đã sao chép link!" });
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
+    } else {
+      toast({ title: "Không thể sao chép", variant: "destructive" });
+    }
+  };
+
+  const onShare = async () => {
+    const text = `Mình vừa tạo link hoàn tiền ${data.cashbackPercent}% cho "${data.productTitle ?? "sản phẩm này"}" — bấm vào nhận lại tiền sau khi mua: ${data.trackingUrl}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: data.productTitle ?? "Link hoàn tiền", text, url: data.trackingUrl });
+        return;
+      } catch (err) {
+        if ((err as Error).name === "AbortError") return;
+      }
+    }
+    const ok = await smartCopy(text);
+    toast({ title: ok ? "Đã sao chép nội dung chia sẻ" : "Không thể chia sẻ", variant: ok ? "default" : "destructive" });
+  };
+
+  const onBuy = () => {
+    window.open(data.trackingUrl, "_blank", "noopener,noreferrer");
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+    >
+      <div
+        className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200"
+        onClick={e => e.stopPropagation()}
+        data-testid="success-affiliate-modal"
+      >
+        <button
+          onClick={onClose}
+          aria-label="Đóng"
+          className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-white/30 hover:bg-white/50 backdrop-blur flex items-center justify-center text-white transition-colors"
+        >
+          <X className="w-4 h-4" />
+        </button>
+
+        {/* Gradient header */}
+        <div className="relative bg-gradient-to-br from-orange-500 via-orange-500 to-amber-500 px-6 pt-6 pb-12 text-center text-white">
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-white/25 backdrop-blur mb-3 ring-4 ring-white/20">
+            <Check className="w-7 h-7 text-white" strokeWidth={3} />
+          </div>
+          <h2 className="text-xl font-black mb-1">Link hoàn tiền đã sẵn sàng!</h2>
+          <p className="text-sm text-white/90">
+            Hoàn <span className="font-bold">{data.cashbackPercent}%</span>
+            {data.cashbackAmount ? <> · ~<span className="font-bold">{formatCurrency(data.cashbackAmount)}</span> mỗi đơn</> : null}
+          </p>
+        </div>
+
+        {/* Card pulled up */}
+        <div className="px-5 -mt-8 pb-5 space-y-4">
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-lg p-4 space-y-3">
+            <div className="flex gap-3">
+              {data.productImage ? (
+                <img src={data.productImage} alt="" className="w-14 h-14 rounded-xl object-cover bg-gray-50 shrink-0" onError={e => (e.currentTarget.style.display = "none")} />
+              ) : (
+                <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-orange-50 to-amber-50 flex items-center justify-center shrink-0">
+                  <ShoppingCart className="w-6 h-6 text-orange-400" />
+                </div>
+              )}
+              <div className="flex-1 min-w-0">
+                <PlatformBadge platform={data.platform} />
+                <p className="text-sm font-semibold text-gray-800 line-clamp-2 mt-1 leading-snug">
+                  {data.productTitle ?? data.originalUrl}
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-orange-50 rounded-xl p-2.5 flex items-center gap-2">
+              <Link2 className="w-4 h-4 text-orange-500 shrink-0" />
+              <p className="text-xs font-mono text-orange-700 truncate flex-1" data-testid="text-tracking-url">{data.trackingUrl}</p>
+            </div>
+          </div>
+
+          {/* 3 big action buttons */}
+          <div className="grid grid-cols-3 gap-2">
+            <Button
+              onClick={onBuy}
+              className="h-auto flex-col gap-1 py-3 bg-orange-500 hover:bg-orange-600 text-white shadow-md"
+              data-testid="button-buy-now"
+            >
+              <ShoppingCart className="w-5 h-5" />
+              <span className="text-xs font-bold">Mua ngay</span>
+            </Button>
+            <Button
+              onClick={onCopy}
+              variant="outline"
+              className="h-auto flex-col gap-1 py-3 border-orange-200 text-orange-600 hover:bg-orange-50"
+              data-testid="button-copy-link"
+            >
+              {copied ? <Check className="w-5 h-5" /> : <Copy className="w-5 h-5" />}
+              <span className="text-xs font-bold">{copied ? "Đã sao chép" : "Sao chép"}</span>
+            </Button>
+            <Button
+              onClick={onShare}
+              variant="outline"
+              className="h-auto flex-col gap-1 py-3 border-orange-200 text-orange-600 hover:bg-orange-50"
+              data-testid="button-share-link"
+            >
+              <Share2 className="w-5 h-5" />
+              <span className="text-xs font-bold">Chia sẻ</span>
+            </Button>
+          </div>
+
+          <p className="text-[11px] text-center text-gray-400 leading-relaxed">
+            Mua qua link này để được hoàn tiền sau khi đơn hoàn tất.<br />
+            Bạn cũng có thể chia sẻ link cho bạn bè cùng nhận hoàn tiền.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function ShopeeIcon({ size = 16 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -362,6 +519,7 @@ export default function Affiliate() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [preview, setPreview] = useState<ProductPreview | null>(null);
+  const [successLink, setSuccessLink] = useState<SuccessLinkData | null>(null);
   const [myLinks, setMyLinks] = useState<AffiliateLink[]>([]);
   const [loadingLinks, setLoadingLinks] = useState(false);
   const [showAllLinks, setShowAllLinks] = useState(false);
@@ -508,9 +666,18 @@ export default function Affiliate() {
 
       const trackUrl = `${window.location.origin}${(import.meta.env.BASE_URL ?? "").replace(/\/$/, "")}/api/affiliate/go/${data.trackingCode}`;
       await smartCopy(trackUrl);
-      toast({ title: "✅ Link đã tạo & sao chép!", description: product.productTitle?.slice(0, 40) ?? "" });
 
       setMyLinks(prev => [data, ...prev]);
+      setSuccessLink({
+        trackingUrl: trackUrl,
+        originalUrl: product.originalUrl,
+        productTitle: product.productTitle,
+        productImage: product.productImage,
+        productPrice: product.productPrice,
+        cashbackAmount: product.cashbackAmount ?? null,
+        cashbackPercent: product.cashbackPercent,
+        platform: product.platform,
+      });
     } catch {
       toast({ title: "Không thể tạo link", variant: "destructive" });
     } finally {
@@ -562,10 +729,20 @@ export default function Affiliate() {
         return;
       }
 
-      await smartCopy(getTrackingUrl(data.trackingCode));
-      toast({ title: "✅ Link đã tạo & sao chép!", description: "Dán và chia sẻ ngay!" });
+      const trackUrl = getTrackingUrl(data.trackingCode);
+      await smartCopy(trackUrl);
 
       setMyLinks(prev => [data, ...prev]);
+      setSuccessLink({
+        trackingUrl: trackUrl,
+        originalUrl: preview.originalUrl,
+        productTitle: preview.productTitle,
+        productImage: preview.productImage,
+        productPrice: preview.productPrice,
+        cashbackAmount: preview.cashbackAmount,
+        cashbackPercent: preview.cashbackPercent,
+        platform: preview.platform,
+      });
       setPreview(null);
       setInputUrl("");
       setDetectedPlatform(null);
@@ -656,6 +833,7 @@ export default function Affiliate() {
 
   return (
     <>
+      <SuccessAffiliateModal data={successLink} onClose={() => setSuccessLink(null)} />
       {/* ── MAIN LAYOUT: single col mobile, 2-col desktop when suggestions visible ── */}
       <div className={`mx-auto pb-16 px-4 transition-all duration-300 ${hasSuggestions ? "max-w-5xl" : "max-w-lg"}`}>
         <div className="flex gap-6 items-start">
