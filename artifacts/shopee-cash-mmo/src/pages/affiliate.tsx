@@ -608,7 +608,7 @@ function ProductCard({
   );
 }
 
-function SavedLinkCard({ link, isNew }: { link: AffiliateLink; isNew?: boolean }) {
+function SavedLinkCard({ link, isNew, onOpenReceipt }: { link: AffiliateLink; isNew?: boolean; onOpenReceipt: () => void }) {
   const [copied, setCopied] = useState(false);
   const trackingUrl = getTrackingUrl(link.trackingCode);
 
@@ -683,6 +683,14 @@ function SavedLinkCard({ link, isNew }: { link: AffiliateLink; isNew?: boolean }
           </span>
         </div>
         <div className="flex items-center gap-2">
+          <button
+            onClick={onOpenReceipt}
+            className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 font-semibold transition-colors"
+            data-testid="button-saved-link-receipt"
+            aria-label="Tạo thẻ tiết kiệm"
+          >
+            <Receipt className="h-3.5 w-3.5" /> Thẻ
+          </button>
           <button
             onClick={handleShare}
             className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-orange-50 text-orange-600 hover:bg-orange-100 font-semibold transition-colors"
@@ -1243,7 +1251,21 @@ export default function Affiliate() {
           <>
             <div className="space-y-3">
               {visibleLinks.map(link => (
-                <SavedLinkCard key={link.id} link={link} isNew={link.id === newLinkId} />
+                <SavedLinkCard
+                  key={link.id}
+                  link={link}
+                  isNew={link.id === newLinkId}
+                  onOpenReceipt={() => setReceiptData({
+                    trackingUrl: getTrackingUrl(link.trackingCode),
+                    originalUrl: link.originalUrl,
+                    productTitle: link.productTitle,
+                    productImage: link.productImage,
+                    productPrice: link.productPrice,
+                    cashbackAmount: link.cashbackAmount,
+                    cashbackPercent: link.cashbackPercent,
+                    platform: link.platform ?? "shopee",
+                  })}
+                />
               ))}
             </div>
             {myLinks.length > 3 && (
