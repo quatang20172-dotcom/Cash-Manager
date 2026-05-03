@@ -57,7 +57,13 @@ router.get("/dashboard", requireAuth, requireSeller, async (req: AuthRequest, re
   const totalCashbackPaid = Number(stats.totalCashbackPaid) || 0;
   const totalOrders = Number(stats.totalOrders) || 0;
   const roi = totalCashbackPaid > 0 ? ((totalRevenue - totalCashbackPaid) / totalCashbackPaid) * 100 : 0;
-  const activeCampaigns = campaigns.filter(c => c.status === "active").length;
+  const now2 = new Date();
+  const activeCampaigns = campaigns.filter(c => {
+    if (c.status === "paused" || c.status === "ended") return false;
+    if (c.endDate && c.endDate < now2) return false;
+    if (c.startDate && c.startDate > now2) return false;
+    return true;
+  }).length;
   const availableFunds = funds.length > 0 ? Number(funds[0].availableFunds) : 0;
 
   const now = new Date();
@@ -147,7 +153,7 @@ router.post("/campaigns", requireAuth, requireSeller, async (req: AuthRequest, r
     budget: String(budget),
     startDate: effectiveStart,
     endDate: endDate || undefined,
-    status: initialStatus as any,
+    status: initialStatus as "active" | "scheduled",
   }).returning();
 
   res.status(201).json(formatCampaign(campaign));

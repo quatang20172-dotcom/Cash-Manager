@@ -48,7 +48,9 @@ function detectPlatformFromUrl(url: string): "shopee" | "lazada" | "tiktok" | nu
   try {
     const host = new URL(url).hostname.toLowerCase();
     for (const [p, domains] of Object.entries(PLATFORM_DOMAINS)) {
-      if (domains.some(d => host === d || host.endsWith("." + d))) return p as any;
+      if (domains.some(d => host === d || host.endsWith("." + d))) {
+        return p as "shopee" | "lazada" | "tiktok";
+      }
     }
     return null;
   } catch { return null; }
@@ -131,7 +133,7 @@ router.put("/:id", requireAuth, requireSeller, async (req: AuthRequest, res: Res
   if (!existing) { res.status(404).json({ message: "Không tìm thấy link" }); return; }
 
   const updates: Partial<typeof sellerShopLinksTable.$inferInsert> = {};
-  if (parsed.data.status !== undefined) updates.status = parsed.data.status as any;
+  if (parsed.data.status !== undefined) updates.status = parsed.data.status as "active" | "paused" | "deleted";
   if (parsed.data.productTitle !== undefined) updates.productTitle = parsed.data.productTitle;
   if (parsed.data.productImageUrl !== undefined) updates.productImageUrl = parsed.data.productImageUrl;
 
@@ -214,21 +216,28 @@ router.get("/export", requireAuth, requireSeller, async (req: AuthRequest, res: 
 
   const escape = (v: string) => `"${String(v ?? "").replace(/"/g, '""')}"`;
 
-  const rows = links.map(l => [
-    escape(String(l.id)),
-    escape(l.productTitle),
-    escape(l.platform),
-    escape(l.productUrl),
-    escape(`${origin}${baseApiPath}${l.shortCode}`),
-    escape(String(l.cashbackPercent)),
-    escape(String(l.clickCount)),
-    escape(String(l.orderCount)),
-    escape(String(Number(l.revenue))),
-    escape(l.status),
-    escape(l.createdAt.toISOString()),
-  ].join(","));
+  const rows = links.map(l => {
+    const revenue = Number(l.revenue);
+    const commissionPct = Number(l.cashbackPercent);
+    const commissionEarned = Math.round(revenue * commissionPct / 100);
+    return [
+      escape(String(l.id)),
+      escape(l.productTitle),
+      escape(l.platform),
+      escape(l.productUrl),
+      escape(l.shortCode),
+      escape(`${origin}${baseApiPath}${l.shortCode}`),
+      escape(String(commissionPct)),
+      escape(String(commissionEarned)),
+      escape(String(l.clickCount)),
+      escape(String(l.orderCount)),
+      escape(String(revenue)),
+      escape(l.status),
+      escape(l.createdAt.toISOString()),
+    ].join(",");
+  });
 
-  const header = "ID,Tên sản phẩm,Sàn,URL sản phẩm,Link rút gọn,Hoa hồng (%),Lượt click,Đơn hàng,Doanh thu (VND),Trạng thái,Ngày tạo";
+  const header = "ID,Tên sản phẩm,Sàn,URL sản phẩm,Mã link (shortCode),Link rút gọn,Hoa hồng (%),Hoa hồng đã nhận (VND),Lượt click,Đơn hàng,Doanh thu (VND),Trạng thái,Ngày tạo";
   const csv = [header, ...rows].join("\n");
 
   res.setHeader("Content-Type", "text/csv; charset=utf-8");

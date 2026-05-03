@@ -14,6 +14,7 @@ type ShopLink = {
   platform: string;
   shortCode: string;
   commissionPercent: number;
+  status: string;
 };
 
 type Template = {
@@ -292,7 +293,7 @@ export default function SellerContent() {
     fetch(`${APP_BASE}/api/seller-links/`, {
       headers: { Authorization: `Bearer ${t}` },
     }).then(r => r.ok ? r.json() : []).then((data: ShopLink[]) => {
-      setLinks(data.filter(l => (l as any).status !== "deleted" && (l as any).status !== "paused"));
+      setLinks(data.filter(l => l.status !== "deleted" && l.status !== "paused"));
     });
   }, []);
 
