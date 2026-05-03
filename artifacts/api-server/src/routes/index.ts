@@ -23,6 +23,7 @@ import guidesRouter from "./guides";
 import wishlistRouter from "./wishlist";
 import supportRouter from "./support";
 import sellerLinksRouter from "./seller-links";
+import contentToolsRouter from "./content-tools";
 
 const router: IRouter = Router();
 
@@ -50,5 +51,6 @@ router.use("/guides", guidesRouter);
 router.use("/wishlist", wishlistRouter);
 router.use("/support", supportRouter);
 router.use("/seller-links", sellerLinksRouter);
+router.use("/content", contentToolsRouter);
 
 export default router;

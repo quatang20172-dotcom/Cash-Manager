@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Wallet, LogOut, LayoutDashboard, Megaphone, User, Link2, ShoppingCart, Tag, Home, ShoppingBag, Trophy, BookOpen, Wrench, GraduationCap, Heart, Headphones, BarChart2, Banknote, Bell, Store, Gift, Shield, Pencil } from "lucide-react";
+import { Wallet, LogOut, LayoutDashboard, Megaphone, User, Link2, ShoppingCart, Tag, Home, ShoppingBag, Trophy, BookOpen, Wrench, GraduationCap, Heart, Headphones, BarChart2, Banknote, Bell, Store, Gift, Shield, Pencil, Search, Video, Lightbulb, BookMarked } from "lucide-react";
 import { useEffect, useState } from "react";
 
 function ShopeeIcon({ size = 16 }: { size?: number }) {
@@ -82,7 +82,11 @@ export function Navbar() {
     { href: "/seller/campaigns", label: "Chiến dịch", icon: Megaphone },
     { href: "/seller/orders", label: "Đơn hàng", icon: ShoppingBag },
     { href: "/seller/withdrawals", label: "Rút tiền", icon: Banknote },
-    { href: "/seller/content", label: "Nội dung", icon: Pencil },
+    { href: "/seller/content", label: "Caption & Mô tả", icon: Pencil },
+    { href: "/seller/seo", label: "SEO", icon: Search },
+    { href: "/seller/video-script", label: "Kịch bản Video", icon: Video },
+    { href: "/seller/content-ideas", label: "Ý tưởng", icon: Lightbulb },
+    { href: "/seller/knowledge", label: "Kiến thức", icon: BookMarked },
     { href: "/seller/tools", label: "Công cụ", icon: Wrench },
     { href: "/rewards", label: "Đổi thưởng XP", icon: Gift },
   ];

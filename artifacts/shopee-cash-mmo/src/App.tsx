@@ -47,10 +47,17 @@ import UserSecurity from "@/pages/account/security";
 import SellerTools from "@/pages/seller/tools";
 import SellerLinks from "@/pages/seller/links";
 import SellerContent from "@/pages/seller/content";
+import SellerSeo from "@/pages/seller/seo";
+import SellerVideoScript from "@/pages/seller/video-script";
+import SellerContentIdeas from "@/pages/seller/content-ideas";
+import SellerKnowledge from "@/pages/seller/knowledge";
 import SellerAnalytics from "@/pages/seller/analytics";
 import SellerWithdrawals from "@/pages/seller/withdrawals";
 import SellerNotifications from "@/pages/seller/notifications";
 import ShopPage from "@/pages/shop";
+import AdminContentTemplates from "@/pages/admin/content-templates";
+import AdminContentEvents from "@/pages/admin/content-events";
+import AdminContentKeywords from "@/pages/admin/content-keywords";
 
 const queryClient = new QueryClient();
 
@@ -96,6 +103,9 @@ function AppRoutes() {
       <Route path="/admin/support" component={AdminSupportPage} />
       <Route path="/admin/security" component={AdminSecurity} />
       <Route path="/admin/rewards" component={AdminRewards} />
+      <Route path="/admin/content" component={AdminContentTemplates} />
+      <Route path="/admin/content-events" component={AdminContentEvents} />
+      <Route path="/admin/content-keywords" component={AdminContentKeywords} />
 
       {/* All other pages — inside AppLayout */}
       <Route>
@@ -132,6 +142,10 @@ function AppRoutes() {
             <Route path="/seller/tools" component={() => <ProtectedRoute component={SellerTools} allowedRoles={["seller", "admin"]} />} />
             <Route path="/seller/links" component={() => <ProtectedRoute component={SellerLinks} allowedRoles={["seller", "admin"]} />} />
             <Route path="/seller/content" component={() => <ProtectedRoute component={SellerContent} allowedRoles={["seller", "admin"]} />} />
+            <Route path="/seller/seo" component={() => <ProtectedRoute component={SellerSeo} allowedRoles={["seller", "admin"]} />} />
+            <Route path="/seller/video-script" component={() => <ProtectedRoute component={SellerVideoScript} allowedRoles={["seller", "admin"]} />} />
+            <Route path="/seller/content-ideas" component={() => <ProtectedRoute component={SellerContentIdeas} allowedRoles={["seller", "admin"]} />} />
+            <Route path="/seller/knowledge" component={() => <ProtectedRoute component={SellerKnowledge} allowedRoles={["seller", "admin"]} />} />
             <Route path="/seller/analytics" component={() => <ProtectedRoute component={SellerAnalytics} allowedRoles={["seller", "admin"]} />} />
             <Route path="/seller/withdrawals" component={() => <ProtectedRoute component={SellerWithdrawals} allowedRoles={["seller", "admin"]} />} />
             <Route path="/seller/notifications" component={() => <ProtectedRoute component={SellerNotifications} allowedRoles={["seller", "admin"]} />} />
