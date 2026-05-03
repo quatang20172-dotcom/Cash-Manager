@@ -120,7 +120,7 @@ router.post("/", requireAuth, requireSeller, async (req: AuthRequest, res: Respo
 
 // Update a link
 router.put("/:id", requireAuth, requireSeller, async (req: AuthRequest, res: Response) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id));
   if (isNaN(id)) { res.status(400).json({ message: "ID không hợp lệ" }); return; }
 
   const parsed = UpdateLinkBody.safeParse(req.body);
@@ -145,7 +145,7 @@ router.put("/:id", requireAuth, requireSeller, async (req: AuthRequest, res: Res
 
 // Delete a link (soft delete)
 router.delete("/:id", requireAuth, requireSeller, async (req: AuthRequest, res: Response) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id));
   if (isNaN(id)) { res.status(400).json({ message: "ID không hợp lệ" }); return; }
 
   const [existing] = await db.select().from(sellerShopLinksTable)
@@ -267,7 +267,7 @@ router.get("/preview", requireAuth, requireSeller, async (req: AuthRequest, res:
 
 // Public: track click & redirect
 router.get("/r/:code", optionalAuth, async (req: Request, res: Response) => {
-  const code = req.params.code.toUpperCase();
+  const code = String(req.params.code).toUpperCase();
 
   const [link] = await db.select().from(sellerShopLinksTable)
     .where(and(eq(sellerShopLinksTable.shortCode, code), eq(sellerShopLinksTable.status, "active")))
@@ -292,7 +292,7 @@ router.get("/r/:code", optionalAuth, async (req: Request, res: Response) => {
 
 // Public: shop page data
 router.get("/shop/:referralCode", async (req: Request, res: Response) => {
-  const { referralCode } = req.params;
+  const referralCode = String(req.params.referralCode);
 
   const [seller] = await db.select({
     id: usersTable.id,

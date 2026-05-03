@@ -116,15 +116,16 @@ router.get("/campaigns", requireAuth, requireSeller, async (req: AuthRequest, re
     .where(eq(campaignsTable.sellerId, req.userId!))
     .orderBy(desc(campaignsTable.createdAt));
 
-  // Persist any status transitions on read (scheduled→active, *→ended)
+  // Persist any status transitions on read (scheduled→active, active→scheduled, *→ended)
   const transitionUpdates: Promise<unknown>[] = [];
   for (const c of campaigns) {
     const effective = computeEffectiveStatus({ status: c.status, startDate: c.startDate, endDate: c.endDate });
-    if (effective !== c.status && (effective === "active" || effective === "ended")) {
-      c.status = effective as typeof c.status;
+    if (effective !== c.status) {
+      const persistable = effective as "active" | "scheduled" | "ended";
+      c.status = persistable;
       transitionUpdates.push(
         db.update(campaignsTable)
-          .set({ status: effective as "active" | "ended" })
+          .set({ status: persistable })
           .where(eq(campaignsTable.id, c.id))
       );
     }
@@ -177,7 +178,7 @@ router.post("/campaigns", requireAuth, requireSeller, async (req: AuthRequest, r
 });
 
 router.put("/campaigns/:id", requireAuth, requireSeller, async (req: AuthRequest, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id));
   if (isNaN(id)) {
     res.status(400).json({ message: "ID không hợp lệ" });
     return;
@@ -213,7 +214,7 @@ router.put("/campaigns/:id", requireAuth, requireSeller, async (req: AuthRequest
 });
 
 router.delete("/campaigns/:id", requireAuth, requireSeller, async (req: AuthRequest, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id));
   if (isNaN(id)) {
     res.status(400).json({ message: "ID không hợp lệ" });
     return;

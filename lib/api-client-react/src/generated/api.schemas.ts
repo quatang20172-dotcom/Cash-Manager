@@ -258,6 +258,7 @@ export const CampaignStatus = {
   paused: "paused",
   ended: "ended",
   draft: "draft",
+  scheduled: "scheduled",
 } as const;
 
 export interface Campaign {
@@ -273,8 +274,8 @@ export interface Campaign {
   spent: number;
   totalOrders: number;
   status: CampaignStatus;
-  startDate?: string;
-  endDate?: string;
+  startDate?: string | null;
+  endDate?: string | null;
   createdAt: string;
 }
 
@@ -290,7 +291,8 @@ export interface CreateCampaignBody {
    */
   cashbackPercent: number;
   budget: number;
-  endDate?: string;
+  startDate?: string | null;
+  endDate?: string | null;
 }
 
 export type UpdateCampaignBodyStatus =
@@ -310,7 +312,8 @@ export interface UpdateCampaignBody {
   cashbackPercent?: number;
   budget?: number;
   status?: UpdateCampaignBodyStatus;
-  endDate?: string;
+  startDate?: string | null;
+  endDate?: string | null;
 }
 
 export type AddFundsBodyPaymentMethod =

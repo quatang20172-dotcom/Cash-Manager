@@ -364,9 +364,9 @@ export const ListSellerCampaignsResponseItem = zod.object({
   budget: zod.number(),
   spent: zod.number(),
   totalOrders: zod.number(),
-  status: zod.enum(["active", "paused", "ended", "draft"]),
-  startDate: zod.coerce.date().optional(),
-  endDate: zod.coerce.date().optional(),
+  status: zod.enum(["active", "paused", "ended", "draft", "scheduled"]),
+  startDate: zod.coerce.date().nullish(),
+  endDate: zod.coerce.date().nullish(),
   createdAt: zod.coerce.date(),
 });
 export const ListSellerCampaignsResponse = zod.array(
@@ -389,7 +389,8 @@ export const CreateCampaignBody = zod.object({
     .min(1)
     .max(createCampaignBodyCashbackPercentMax),
   budget: zod.number(),
-  endDate: zod.coerce.date().optional(),
+  startDate: zod.coerce.date().nullish(),
+  endDate: zod.coerce.date().nullish(),
 });
 
 /**
@@ -409,7 +410,8 @@ export const UpdateCampaignBody = zod.object({
     .optional(),
   budget: zod.number().optional(),
   status: zod.enum(["active", "paused", "ended"]).optional(),
-  endDate: zod.coerce.date().optional(),
+  startDate: zod.coerce.date().nullish(),
+  endDate: zod.coerce.date().nullish(),
 });
 
 export const UpdateCampaignResponse = zod.object({
@@ -424,9 +426,9 @@ export const UpdateCampaignResponse = zod.object({
   budget: zod.number(),
   spent: zod.number(),
   totalOrders: zod.number(),
-  status: zod.enum(["active", "paused", "ended", "draft"]),
-  startDate: zod.coerce.date().optional(),
-  endDate: zod.coerce.date().optional(),
+  status: zod.enum(["active", "paused", "ended", "draft", "scheduled"]),
+  startDate: zod.coerce.date().nullish(),
+  endDate: zod.coerce.date().nullish(),
   createdAt: zod.coerce.date(),
 });
 

@@ -314,8 +314,7 @@ function EditCampaignDialog({ campaign, open, onOpenChange }: { campaign: Campai
       startDate: startDate ? new Date(startDate).toISOString() : null,
       endDate: endDate ? new Date(endDate).toISOString() : null,
     };
-    // Cast needed: generated hook type doesn't include nullable date fields from local schema
-    updateMutation.mutate({ id: campaign.id, data: data as Parameters<typeof updateMutation.mutate>[0]["data"] });
+    updateMutation.mutate({ id: campaign.id, data });
   };
 
   return (
@@ -324,7 +323,8 @@ function EditCampaignDialog({ campaign, open, onOpenChange }: { campaign: Campai
         <DialogHeader>
           <DialogTitle>Chỉnh sửa chiến dịch</DialogTitle>
         </DialogHeader>
-        <form onSubmit={onSubmit} className="space-y-4 py-2">
+        {/* noValidate: datetime-local fields are optional; empty = null (sent to server to clear) */}
+        <form onSubmit={onSubmit} noValidate className="space-y-4 py-2">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Tỷ lệ hoàn (%)</Label>
@@ -342,6 +342,7 @@ function EditCampaignDialog({ campaign, open, onOpenChange }: { campaign: Campai
             <div className="flex items-center gap-2">
               <Calendar className="w-4 h-4 text-blue-600" />
               <h4 className="font-semibold text-blue-900 text-sm">Lịch chạy</h4>
+              <span className="text-xs text-blue-500">(xoá trắng để bỏ lịch)</span>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
