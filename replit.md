@@ -143,9 +143,24 @@ A cashback platform connecting Vietnamese shoppers and sellers on Shopee.
 - **Enhanced filters** (`GET /api/admin/withdrawals`): status, search (email/name/phone/account#), userId, accountType, minAmount, maxAmount, dateFrom/To, page/limit. Returns `{ withdrawals, total, stats }` where stats has pending/completed/rejected counts+sums + autoProcessedCount. All params parameterized ($1, $2, …).
 - **Frontend**: `lib/admin-api.ts` exposes `TwoFaRequiredError` + `setAdmin2faToken/clearAdmin2faToken` helpers (localStorage `admin_2fa_token`/`admin_2fa_exp`). `<TwoFaPromptModal/>` auto-prompts when `run2faAware()` catches `TwoFaRequiredError`. New pages: `/admin/security` (QR setup + enable/disable) and rewritten `/admin/withdrawals` (stats cards + advanced filters + bulk select + auto-payout config panel). Nav adds "Bảo mật 2FA" item.
 
+### VNSI Affiliate Integration
+- External API at `https://apis.vnsi.app` converts Shopee URLs into real affiliate short links (`s.shopee.vn/xxxxx`)
+- Utility: `artifacts/api-server/src/lib/vnsi-affiliate.ts` — JWT login (cached 6 days), `convertShopeeLink()` / `convertShopeeLinks()`
+- `affiliate_url` column added to: `affiliate_links`, `seller_shop_links`, `curated_products`
+- Affiliate URL is auto-converted on link/product creation; used as redirect destination when available
+- Secrets: `VNSI_API_PASSWORD` (Replit secret), `VNSI_API_URL` env var
+
+### Hoàn tiền 2.0 Features
+- **SuccessLinkModal**: After creating seller link, prominent popup with 3 buttons: "Mua ngay" (open product), "Sao chép" (copy short URL), "Chia sẻ" (Web Share API + fallback)
+- **Receipt Card**: Per-link shareable savings card rendered as PNG (html-to-image) with branding, QR code, stats — download or share via Web Share API
+- **Price Watch (Săn deal hộ)**: `/seller/price-watch` — set target price for products, get notified when price drops. DB: `price_watches` table. Routes: `/api/price-watch` CRUD + trigger/refresh demo endpoints. Available to all authenticated users.
+- **Group Buy (Mua chung)**: `/seller/group-buy` — create groups, invite members, bonus cashback multiplier when target reached. DB: `group_buys` + `group_buy_members` tables. Routes: `/api/group-buy` CRUD + join/leave. Atomic member counting with SQL-level capacity checks. Privacy: member list omits userId in public response.
+- **Domain Detection**: Expanded `PLATFORM_DOMAINS` across all routes — covers Shopee (vn/sg/co.id/com.my/com.ph/co.th + shp.ee/sh.shopee.*/s.shopee.vn), Lazada (vn/sg/com.my/co.id/co.th/com.ph + s.lazada.*/pages.lazada.*), TikTok (tiktok.com/vt/vm/m/shop)
+- **OG Scraping**: `/api/seller-links/preview?url=` scrapes og:title + og:image with SSRF-safe redirect following
+
 ### Nav Structure (simplified A+C direction)
 - Shopper main nav: 3 tabs only — Khám phá · Tạo link · Ví
 - Đơn hàng + Tài khoản moved to avatar dropdown menu
-- Seller nav unchanged: Tổng quan · Chiến dịch · Đơn hàng
+- Seller nav: Tổng quan · Hoàn tiền · Săn deal · Mua chung · Phân tích · Chiến dịch · ...
 
 See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.

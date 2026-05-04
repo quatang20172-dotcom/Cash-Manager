@@ -4,6 +4,7 @@ import { eq, and, desc, sql } from "drizzle-orm";
 import { requireAuth, requireSeller, optionalAuth, AuthRequest } from "../middlewares/auth";
 import { z } from "zod";
 import { Request, Response } from "express";
+import { convertShopeeLink } from "../lib/vnsi-affiliate";
 
 const router = Router();
 
@@ -110,6 +111,12 @@ router.post("/", requireAuth, requireSeller, async (req: AuthRequest, res: Respo
     attempts++;
   }
 
+  let affiliateUrl: string | null = null;
+  if (platform === "shopee") {
+    const result = await convertShopeeLink(productUrl, [`seller-${req.userId}`]).catch(() => null);
+    if (result?.shortLink) affiliateUrl = result.shortLink;
+  }
+
   const [link] = await db.insert(sellerShopLinksTable).values({
     sellerId: req.userId!,
     productTitle,
@@ -117,11 +124,11 @@ router.post("/", requireAuth, requireSeller, async (req: AuthRequest, res: Respo
     productImageUrl: productImageUrl || null,
     platform,
     cashbackPercent: String(cashbackPercent),
+    affiliateUrl,
     shortCode,
     source: "manual",
   }).returning();
 
-  // Notify seller
   await db.insert(sellerNotificationsTable).values({
     sellerId: req.userId!,
     type: "link_created",
@@ -385,7 +392,8 @@ router.get("/r/:code", optionalAuth, async (req: Request, res: Response) => {
       .catch(() => {});
   }
 
-  res.redirect(link.productUrl);
+  const destination = link.affiliateUrl || link.productUrl;
+  res.redirect(destination);
 });
 
 // Public: shop page data
@@ -629,6 +637,7 @@ function formatLink(l: typeof sellerShopLinksTable.$inferSelect) {
     platform: l.platform,
     commissionPercent,
     cashbackPercent: commissionPercent, // backward compat alias
+    affiliateUrl: l.affiliateUrl ?? null,
     shortCode: l.shortCode,
     clickCount: l.clickCount,
     orderCount: l.orderCount,

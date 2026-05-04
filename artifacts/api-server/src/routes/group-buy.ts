@@ -60,7 +60,7 @@ router.get("/", requireAuth, async (req: AuthRequest, res: Response) => {
     organizerName: usersTable.name,
   }).from(groupBuysTable)
     .leftJoin(usersTable, eq(usersTable.id, groupBuysTable.organizerId))
-    .where(eq(groupBuysTable.status, "open"))
+    .where(sql`${groupBuysTable.status} IN ('open', 'fulfilled')`)
     .orderBy(desc(groupBuysTable.createdAt))
     .limit(50);
 
@@ -175,7 +175,14 @@ router.get("/:idOrCode", requireAuth, async (req: AuthRequest, res: Response) =>
   }).from(groupBuyMembersTable)
     .leftJoin(usersTable, eq(usersTable.id, groupBuyMembersTable.userId))
     .where(eq(groupBuyMembersTable.groupBuyId, g.id));
-  res.json({ ...g, members, joined: members.some(m => m.userId === req.userId), isMine: g.organizerId === req.userId });
+  const isOrganizer = g.organizerId === req.userId;
+  const safeMembers = members.map(m => ({
+    id: m.id,
+    name: m.name,
+    joinedAt: m.joinedAt,
+    isMe: m.userId === req.userId,
+  }));
+  res.json({ ...g, members: safeMembers, memberCount: members.length, joined: members.some(m => m.userId === req.userId), isMine: isOrganizer });
 });
 
 // Leave a group buy

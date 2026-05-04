@@ -16,6 +16,7 @@ export const affiliateLinksTable = pgTable("affiliate_links", {
   productPrice: numeric("product_price", { precision: 15, scale: 2 }),
   shopName: text("shop_name"),
   cashbackPercent: numeric("cashback_percent", { precision: 5, scale: 2 }).notNull().default("12"),
+  affiliateUrl: text("affiliate_url"),
   clickCount: integer("click_count").notNull().default(0),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow().notNull(),

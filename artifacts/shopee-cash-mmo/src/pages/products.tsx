@@ -132,9 +132,10 @@ export default function ProductsPage() {
         toast({ title: "Lỗi", description: data.message ?? "Không tạo được link", variant: "destructive" });
         return;
       }
+      const affUrl = data.affiliateUrl;
       const base = window.location.origin;
       const basePath = (import.meta.env.BASE_URL ?? "").replace(/\/$/, "");
-      const trackUrl = `${base}${basePath}/api/affiliate/go/${data.trackingCode}`;
+      const trackUrl = affUrl || `${base}${basePath}/api/affiliate/go/${data.trackingCode}`;
       try { await navigator.clipboard.writeText(trackUrl); } catch {}
       setLinkModal({ url: trackUrl, product: p });
       if (!isAuthenticated && usePhone) localStorage.setItem(PHONE_KEY, usePhone);

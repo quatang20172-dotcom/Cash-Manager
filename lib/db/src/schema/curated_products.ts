@@ -20,6 +20,7 @@ export const curatedProductsTable = pgTable("curated_products", {
   isActive: boolean("is_active").notNull().default(true),
   sortOrder: integer("sort_order").notNull().default(0),
   viewCount: integer("view_count").notNull().default(0),
+  affiliateUrl: text("affiliate_url"),
   clickCount: integer("click_count").notNull().default(0),
   createdBy: integer("created_by").references(() => usersTable.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at").defaultNow().notNull(),

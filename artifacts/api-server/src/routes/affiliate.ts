@@ -4,6 +4,7 @@ import { eq, desc, ilike, or, ne, sql } from "drizzle-orm";
 import { randomBytes } from "crypto";
 import { optionalAuth, AuthRequest } from "../middlewares/auth";
 import { logger } from "../lib/logger";
+import { convertShopeeLink } from "../lib/vnsi-affiliate";
 
 const router = Router();
 
@@ -283,6 +284,16 @@ router.post("/links", optionalAuth, async (req: AuthRequest, res) => {
     cashbackPercent: String(cashbackPercent ?? 12),
   }).returning();
 
+  convertShopeeLink(url, [subId])
+    .then(async (result) => {
+      if (result?.shortLink) {
+        await db.update(affiliateLinksTable)
+          .set({ affiliateUrl: result.shortLink })
+          .where(eq(affiliateLinksTable.id, link.id));
+      }
+    })
+    .catch(() => {});
+
   res.status(201).json({ ...formatLink(link, platform ?? "shopee"), subId });
 });
 
@@ -326,7 +337,8 @@ router.get("/go/:code", async (req, res) => {
     .set({ clickCount: link.clickCount + 1 })
     .where(eq(affiliateLinksTable.trackingCode, code));
 
-  res.redirect(302, link.originalUrl);
+  const destination = link.affiliateUrl || link.originalUrl;
+  res.redirect(302, destination);
 });
 
 function formatLink(link: typeof affiliateLinksTable.$inferSelect, platform: string) {
@@ -336,6 +348,7 @@ function formatLink(link: typeof affiliateLinksTable.$inferSelect, platform: str
     phone: link.phone,
     trackingCode: link.trackingCode,
     originalUrl: link.originalUrl,
+    affiliateUrl: link.affiliateUrl,
     platform,
     shopId: link.shopId,
     itemId: link.itemId,

@@ -29,13 +29,14 @@ interface CuratedProduct {
   isActive: boolean;
   sortOrder: number;
   viewCount: number;
+  affiliateUrl: string | null;
   clickCount: number;
   createdAt: string;
 }
 
 const EMPTY: Partial<CuratedProduct> = {
-  title: "", description: "", imageUrl: "", originalUrl: "", platform: "shopee",
-  category: "", price: "", originalPrice: "", cashbackPercent: "12",
+  title: "", description: "", imageUrl: "", originalUrl: "", affiliateUrl: "",
+  platform: "shopee", category: "", price: "", originalPrice: "", cashbackPercent: "12",
   badge: "", shopName: "", rating: "", soldCount: 0,
   isFeatured: false, isActive: true, sortOrder: 0,
 };
@@ -97,6 +98,11 @@ function ProductForm({ initial, onSave, onCancel }: {
             <option value="">— Không —</option>
             {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
+        </div>
+        <div className="md:col-span-2">
+          <label className="block text-xs font-semibold text-gray-600 mb-1">Link Affiliate (tự động convert nếu bỏ trống)</label>
+          <Input value={form.affiliateUrl ?? ""} onChange={e => set("affiliateUrl", e.target.value)} placeholder="https://s.shopee.vn/... (để trống = tự convert)" />
+          {form.affiliateUrl && <p className="text-[10px] text-green-600 mt-0.5 font-semibold">Link affiliate đã có sẵn</p>}
         </div>
         <div className="md:col-span-2">
           <label className="block text-xs font-semibold text-gray-600 mb-1">URL ảnh</label>
@@ -192,6 +198,7 @@ export default function AdminProductsPage() {
         description: data.description || null,
         imageUrl: data.imageUrl || null,
         originalUrl: data.originalUrl,
+        affiliateUrl: data.affiliateUrl || null,
         platform: data.platform,
         category: data.category || null,
         price: data.price ? Number(data.price) : null,
@@ -319,6 +326,7 @@ export default function AdminProductsPage() {
                       <td className="px-3 py-2 text-right text-xs text-gray-500">
                         <div className="inline-flex items-center gap-1"><Eye className="w-3 h-3" /> {p.viewCount}</div>
                         <div className="inline-flex items-center gap-1 ml-2"><MousePointerClick className="w-3 h-3" /> {p.clickCount}</div>
+                        {p.affiliateUrl && <div className="text-[9px] text-green-600 font-bold mt-0.5">Aff</div>}
                       </td>
                       <td className="px-3 py-2 text-center">
                         <div className="flex items-center justify-center gap-1">

@@ -4,6 +4,7 @@ import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { requireAuth, optionalAuth, AuthRequest } from "../middlewares/auth";
 import { Response } from "express";
+import { convertShopeeLink } from "../lib/vnsi-affiliate";
 
 const router = Router();
 
@@ -36,6 +37,7 @@ const ProductBody = z.object({
   description: z.string().max(2000).optional().nullable(),
   imageUrl: z.string().url().optional().nullable(),
   originalUrl: z.string().url(),
+  affiliateUrl: z.string().url().optional().nullable(),
   platform: z.string().optional(),
   category: z.string().max(100).optional().nullable(),
   price: z.number().nonnegative().max(1_000_000_000).optional().nullable(),
@@ -106,7 +108,7 @@ router.get("/:id", async (req, res) => {
   res.json(item);
 });
 
-// Track click on "Mua ngay" — increments counter, returns destination
+// Track click on "Mua ngay" — increments counter, returns affiliate destination
 router.post("/:id/click", async (req, res) => {
   const id = parseInt(String(req.params.id));
   if (isNaN(id)) { res.status(400).json({ message: "ID không hợp lệ" }); return; }
@@ -116,6 +118,24 @@ router.post("/:id/click", async (req, res) => {
   await db.update(curatedProductsTable)
     .set({ clickCount: sql`${curatedProductsTable.clickCount} + 1` })
     .where(eq(curatedProductsTable.id, id));
+
+  if (item.affiliateUrl) {
+    res.json({ url: item.affiliateUrl });
+    return;
+  }
+
+  if (item.platform === "shopee") {
+    const result = await convertShopeeLink(item.originalUrl, ["scmmo-product"]).catch(() => null);
+    if (result?.shortLink) {
+      db.update(curatedProductsTable)
+        .set({ affiliateUrl: result.shortLink })
+        .where(eq(curatedProductsTable.id, id))
+        .catch(() => {});
+      res.json({ url: result.shortLink });
+      return;
+    }
+  }
+
   res.json({ url: item.originalUrl });
 });
 
@@ -133,12 +153,26 @@ router.post("/:id/affiliate-link", optionalAuth, async (req: AuthRequest, res: R
     .where(and(eq(curatedProductsTable.id, id), eq(curatedProductsTable.isActive, true))).limit(1);
   if (!product) { res.status(404).json({ message: "Không tìm thấy sản phẩm" }); return; }
 
+  let affiliateUrl: string | null = product.affiliateUrl ?? null;
+  if (!affiliateUrl && product.platform === "shopee") {
+    const subId = req.userId ? `u${req.userId}` : phone ? `p${phone.replace(/\D/g, "").slice(-8)}` : "anon";
+    const result = await convertShopeeLink(product.originalUrl, [subId]).catch(() => null);
+    if (result?.shortLink) {
+      affiliateUrl = result.shortLink;
+      db.update(curatedProductsTable)
+        .set({ affiliateUrl: result.shortLink })
+        .where(eq(curatedProductsTable.id, id))
+        .catch(() => {});
+    }
+  }
+
   const trackingCode = Math.random().toString(36).slice(2, 10).toUpperCase();
   const [link] = await db.insert(affiliateLinksTable).values({
     userId: req.userId ?? null,
     phone: phone ?? null,
     trackingCode,
     originalUrl: product.originalUrl,
+    affiliateUrl,
     productTitle: product.title,
     productImage: product.imageUrl,
     productPrice: product.price,
@@ -153,6 +187,7 @@ router.post("/:id/affiliate-link", optionalAuth, async (req: AuthRequest, res: R
 
   res.status(201).json({
     ...link,
+    affiliateUrl: affiliateUrl ?? null,
     platform: product.platform,
     cashbackAmount: product.price ? Math.round(Number(product.price) * Number(product.cashbackPercent) / 100) : null,
   });
@@ -173,11 +208,18 @@ router.post("/admin", requireAuth, requireAdmin, async (req: AuthRequest, res: R
   if (!parsed.success) { res.status(400).json({ message: "Dữ liệu không hợp lệ", errors: parsed.error.issues }); return; }
   const d = parsed.data;
   const platform = d.platform || detectPlatform(d.originalUrl);
+  let affiliateUrl = d.affiliateUrl ?? null;
+  if (!affiliateUrl && platform === "shopee") {
+    const result = await convertShopeeLink(d.originalUrl, ["scmmo-admin"]).catch(() => null);
+    if (result?.shortLink) affiliateUrl = result.shortLink;
+  }
+
   const [created] = await db.insert(curatedProductsTable).values({
     title: d.title,
     description: d.description ?? null,
     imageUrl: d.imageUrl ?? null,
     originalUrl: d.originalUrl,
+    affiliateUrl,
     platform,
     category: d.category ?? null,
     price: d.price != null ? String(d.price) : null,
@@ -209,6 +251,7 @@ router.put("/admin/:id", requireAuth, requireAdmin, async (req: AuthRequest, res
     updates.originalUrl = d.originalUrl;
     if (d.platform === undefined) updates.platform = detectPlatform(d.originalUrl);
   }
+  if (d.affiliateUrl !== undefined) updates.affiliateUrl = d.affiliateUrl;
   if (d.platform !== undefined) updates.platform = d.platform;
   if (d.category !== undefined) updates.category = d.category;
   if (d.price !== undefined) updates.price = d.price != null ? String(d.price) : null;

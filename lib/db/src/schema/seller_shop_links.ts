@@ -13,6 +13,7 @@ export const sellerShopLinksTable = pgTable("seller_shop_links", {
   productUrl: text("product_url").notNull(),
   platform: sellerLinkPlatformEnum("platform").notNull().default("shopee"),
   cashbackPercent: numeric("cashback_percent", { precision: 5, scale: 2 }).notNull().default("12"),
+  affiliateUrl: text("affiliate_url"),
   shortCode: text("short_code").notNull().unique(),
   clickCount: integer("click_count").notNull().default(0),
   orderCount: integer("order_count").notNull().default(0),
