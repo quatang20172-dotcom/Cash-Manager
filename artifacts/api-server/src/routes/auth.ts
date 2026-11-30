@@ -1,140 +1,89 @@
 import { Router } from "express";
-import { db, usersTable, walletsTable, sellerFundsTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
-import { createHash, randomBytes } from "crypto";
+import { pool } from "@workspace/db";
 import { AuthRegisterBody, AuthLoginBody } from "@workspace/api-zod";
+import { rateLimit } from "express-rate-limit";
+import { createSession, hashPassword, verifyPassword, revokeSession } from "../lib/auth-sessions";
+import { AuthFailure, createAccount, getPublicUser, normalizePhone } from "../lib/auth-accounts";
+import { requireAuth, type AuthRequest } from "../middlewares/auth";
+import providersRouter from "./auth-providers";
 
 const router = Router();
+router.use((_req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); });
+router.use((req, res, next) => {
+  if (["GET", "HEAD", "OPTIONS"].includes(req.method)) { next(); return; }
+  const origin = req.get("origin");
+  let sameOrigin = !origin;
+  if (origin) {
+    try {
+      sameOrigin = new URL(origin).host === req.get("host") || origin === process.env.AUTH_PUBLIC_ORIGIN;
+    } catch { sameOrigin = false; }
+  }
+  if (!sameOrigin || req.get("sec-fetch-site") === "cross-site") {
+    res.status(403).json({ message: "Yêu cầu xác thực phải được gửi từ chính ứng dụng." });
+    return;
+  }
+  next();
+});
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false,
+  message: { message: "Quá nhiều lần thử. Vui lòng chờ 15 phút rồi thử lại." },
+});
+router.use(providersRouter);
 
-function hashPassword(password: string): string {
-  return createHash("sha256").update(password + "scm-secret").digest("hex");
-}
-
-function generateToken(userId: number): string {
-  return Buffer.from(`${userId}:${randomBytes(16).toString("hex")}`).toString("base64");
-}
-
-function generateReferralCode(): string {
-  return randomBytes(4).toString("hex").toUpperCase();
-}
-
-function normalizePhone(phone: string): string {
-  const digits = phone.replace(/\D/g, "");
-  if (digits.startsWith("84") && digits.length === 11) return "0" + digits.slice(2);
-  return digits;
-}
-
-function formatUser(user: typeof usersTable.$inferSelect) {
-  return {
-    id: user.id,
-    email: user.email,
-    name: user.name,
-    phone: user.phone,
-    role: user.role,
-    referralCode: user.referralCode,
-    referredByCode: user.referredByCode,
-    avatarUrl: user.avatarUrl,
-    momoPhone: user.momoPhone,
-    bankName: user.bankName,
-    bankAccount: user.bankAccount,
-    bankOwnerName: user.bankOwnerName,
-    createdAt: user.createdAt,
-  };
-}
-
-router.post("/register", async (req, res) => {
+router.post("/register", loginLimiter, async (req, res) => {
   const parsed = AuthRegisterBody.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ message: "Dữ liệu không hợp lệ", errors: parsed.error.issues });
+  if (!parsed.success || parsed.data.name.trim().length < 2) {
+    res.status(400).json({ message: "Vui lòng kiểm tra thông tin. Mật khẩu cần ít nhất 8 ký tự." });
     return;
   }
-
-  const { email, password, name, role = "shopper", referralCode: referredCode } = parsed.data;
-  const phoneRaw = (req.body as any).phone as string | undefined;
-  const phone = phoneRaw ? normalizePhone(phoneRaw) : undefined;
-
-  const existing = await db.select().from(usersTable).where(eq(usersTable.email, email)).limit(1);
-  if (existing.length > 0) {
-    res.status(409).json({ message: "Email đã được sử dụng" });
-    return;
-  }
-
-  if (phone) {
-    const existingPhone = await db.select().from(usersTable).where(eq(usersTable.phone, phone)).limit(1);
-    if (existingPhone.length > 0) {
-      res.status(409).json({ message: "Số điện thoại đã được đăng ký" });
-      return;
-    }
-  }
-
-  const referralCode = generateReferralCode();
-  const passwordHash = hashPassword(password);
-
-  const [user] = await db.insert(usersTable).values({
-    email,
-    passwordHash,
-    name,
-    phone: phone ?? null,
-    role: role as "shopper" | "seller",
-    referralCode,
-    referredByCode: referredCode,
-  }).returning();
-
-  await db.insert(walletsTable).values({ userId: user.id });
-  if (user.role === "seller") {
-    await db.insert(sellerFundsTable).values({ sellerId: user.id });
-  }
-
-  const token = generateToken(user.id);
-
-  res.status(201).json({ user: formatUser(user), token });
-});
-
-router.post("/login", async (req, res) => {
-  const parsed = AuthLoginBody.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ message: "Dữ liệu không hợp lệ" });
-    return;
-  }
-
-  const { email, password } = parsed.data;
-  const [user] = await db.select().from(usersTable).where(eq(usersTable.email, email)).limit(1);
-
-  if (!user || user.passwordHash !== hashPassword(password)) {
-    res.status(401).json({ message: "Email hoặc mật khẩu không đúng" });
-    return;
-  }
-
-  const token = generateToken(user.id);
-  res.json({ user: formatUser(user), token });
-});
-
-router.post("/logout", (req, res) => {
-  res.json({ message: "Đăng xuất thành công" });
-});
-
-router.get("/me", async (req, res) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader?.startsWith("Bearer ")) {
-    res.status(401).json({ message: "Chưa xác thực" });
-    return;
-  }
-
-  const token = authHeader.slice(7);
+  const { email, password, name, role = "shopper", referralCode } = parsed.data;
+  const client = await pool.connect();
   try {
-    const decoded = Buffer.from(token, "base64").toString("utf-8");
-    const userId = parseInt(decoded.split(":")[0]);
+    const phone = parsed.data.phone ? normalizePhone(parsed.data.phone) : undefined;
+    const passwordHash = await hashPassword(password);
+    await client.query("BEGIN");
+    const userId = await createAccount(client, { email: email.trim(), passwordHash, name: name.trim(), role, phone, referralCode });
+    await client.query("COMMIT");
+    const user = await getPublicUser(userId);
+    const token = await createSession(userId, res);
+    res.status(201).json({ user, token });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    if (error instanceof AuthFailure) { res.status(error.status).json({ code: error.code, message: error.message }); return; }
+    req.log.error({ err: error }, "Registration failed");
+    res.status(500).json({ message: "Không thể tạo tài khoản. Vui lòng thử lại." });
+  } finally { client.release(); }
+});
 
-    const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId)).limit(1);
-    if (!user) {
-      res.status(401).json({ message: "Token không hợp lệ" });
-      return;
-    }
-
-    res.json(formatUser(user));
-  } catch {
-    res.status(401).json({ message: "Token không hợp lệ" });
+router.post("/login", loginLimiter, async (req, res) => {
+  const parsed = AuthLoginBody.safeParse(req.body);
+  if (!parsed.success || parsed.data.password.length > 1024) {
+    res.status(400).json({ message: "Dữ liệu không hợp lệ." }); return;
   }
+  const { rows } = await pool.query(
+    "SELECT * FROM users WHERE LOWER(email) = LOWER($1) LIMIT 2", [parsed.data.email.trim()],
+  );
+  const user = rows.length === 1 ? rows[0] : null;
+  // Do comparable work for nonexistent accounts as well.
+  const valid = await verifyPassword(parsed.data.password, user?.password_hash ?? `scrypt:00000000000000000000000000000000:${"0".repeat(128)}`);
+  if (!user || !valid) {
+    res.status(401).json({ message: "Email hoặc mật khẩu không đúng." }); return;
+  }
+  if (!user.password_hash.startsWith("scrypt:")) {
+    const upgraded = await hashPassword(parsed.data.password);
+    await pool.query("UPDATE users SET password_hash = $1 WHERE id = $2 AND password_hash = $3", [upgraded, user.id, user.password_hash]);
+  }
+  const token = await createSession(user.id, res);
+  res.json({ user: await getPublicUser(user.id), token });
+});
+
+router.post("/logout", async (req, res) => {
+  await revokeSession(req, res);
+  res.json({ message: "Đăng xuất thành công." });
+});
+
+router.get("/me", requireAuth, async (req: AuthRequest, res) => {
+  res.json(await getPublicUser(req.userId!));
 });
 
 export default router;

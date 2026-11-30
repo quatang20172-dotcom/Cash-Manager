@@ -1,2 +1,3 @@
 - [Optional AI availability](optional-ai.md) — missing AI configuration must not prevent login or administration.
 - [Homepage layout constraints](homepage-layout.md) — keep Top Affiliates compact; preview-only work does not resolve a complaint about the actual homepage.
+- [Authentication provider decisions](auth-provider-decisions.md) — keep all four chosen methods; do not auto-merge unverified legacy accounts.

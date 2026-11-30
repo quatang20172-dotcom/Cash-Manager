@@ -23,9 +23,18 @@ export const RegisterBodyRole = {
 
 export interface RegisterBody {
   email: string;
-  /** @minLength 6 */
+  /**
+   * @minLength 8
+   * @maxLength 128
+   */
   password: string;
+  /**
+   * @minLength 2
+   * @maxLength 100
+   */
   name: string;
+  /** @maxLength 20 */
+  phone?: string;
   role?: RegisterBodyRole;
   referralCode?: string;
 }
@@ -56,6 +65,84 @@ export interface User {
 export interface AuthResponse {
   user: User;
   token: string;
+}
+
+/**
+ * @nullable
+ */
+export type AuthProvidersFirebase = {
+  apiKey: string;
+  authDomain: string;
+  projectId: string;
+} | null;
+
+export interface AuthProviderStatus {
+  enabled: boolean;
+  message: string;
+}
+
+export interface AuthProviders {
+  google: AuthProviderStatus;
+  facebook: AuthProviderStatus;
+  phone: AuthProviderStatus;
+  zalo: AuthProviderStatus;
+  /** @nullable */
+  firebase: AuthProvidersFirebase;
+  setupUrl: string;
+}
+
+export type FirebaseIdentityInputIntent =
+  (typeof FirebaseIdentityInputIntent)[keyof typeof FirebaseIdentityInputIntent];
+
+export const FirebaseIdentityInputIntent = {
+  login: "login",
+  register: "register",
+  link: "link",
+} as const;
+
+export type FirebaseIdentityInputRole =
+  (typeof FirebaseIdentityInputRole)[keyof typeof FirebaseIdentityInputRole];
+
+export const FirebaseIdentityInputRole = {
+  shopper: "shopper",
+  seller: "seller",
+} as const;
+
+export interface FirebaseIdentityInput {
+  /**
+   * @minLength 1
+   * @maxLength 10000
+   */
+  idToken: string;
+  intent: FirebaseIdentityInputIntent;
+  /** @maxLength 100 */
+  name?: string;
+  role?: FirebaseIdentityInputRole;
+  /** @maxLength 40 */
+  referralCode?: string;
+}
+
+export interface OAuthExchangeInput {
+  /**
+   * @minLength 32
+   * @maxLength 128
+   */
+  code: string;
+}
+
+export type AuthIdentityProvider =
+  (typeof AuthIdentityProvider)[keyof typeof AuthIdentityProvider];
+
+export const AuthIdentityProvider = {
+  google: "google",
+  facebook: "facebook",
+  phone: "phone",
+  zalo: "zalo",
+} as const;
+
+export interface AuthIdentity {
+  provider: AuthIdentityProvider;
+  createdAt: string;
 }
 
 export interface Deal {
@@ -416,6 +503,29 @@ export interface BulkCreateLinksResponse {
   failed: number;
   links: SellerShopLink[];
 }
+
+export type StartZaloAuthParams = {
+  intent?: StartZaloAuthIntent;
+  role?: StartZaloAuthRole;
+  referralCode?: string;
+};
+
+export type StartZaloAuthIntent =
+  (typeof StartZaloAuthIntent)[keyof typeof StartZaloAuthIntent];
+
+export const StartZaloAuthIntent = {
+  login: "login",
+  register: "register",
+  link: "link",
+} as const;
+
+export type StartZaloAuthRole =
+  (typeof StartZaloAuthRole)[keyof typeof StartZaloAuthRole];
+
+export const StartZaloAuthRole = {
+  shopper: "shopper",
+  seller: "seller",
+} as const;
 
 export type ListDealsParams = {
   search?: string;

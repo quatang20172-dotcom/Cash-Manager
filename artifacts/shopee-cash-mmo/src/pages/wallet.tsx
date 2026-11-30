@@ -896,16 +896,6 @@ function WithdrawForm({ balance }: { balance: number }) {
 
 export default function Wallet() {
   const { isAuthenticated, isLoading } = useAuth();
-  const [otpSession, setOtpSession] = useState<OtpSession | null>(() => getOtpSession());
-
-  const handleVerified = (session: OtpSession) => {
-    setOtpSession(session);
-  };
-
-  const handleOtpLogout = () => {
-    clearOtpSession();
-    setOtpSession(null);
-  };
 
   if (isLoading) {
     return <div className="flex justify-center py-20"><Loader size="lg" /></div>;
@@ -916,11 +906,13 @@ export default function Wallet() {
     return <AuthenticatedWallet />;
   }
 
-  // Guest with valid OTP session
-  if (otpSession) {
-    return <GuestWallet session={otpSession} onLogout={handleOtpLogout} />;
-  }
-
-  // Show OTP gate
-  return <OtpGate onVerified={handleVerified} />;
+  return (
+    <div className="mx-auto max-w-md py-16 text-center space-y-4">
+      <h1 className="text-2xl font-bold">Đăng nhập để xem ví</h1>
+      <p className="text-muted-foreground">Ví và lịch sử giao dịch chỉ hiển thị sau khi xác thực tài khoản. OTP cũ chưa có dịch vụ gửi tin đã được ngừng sử dụng.</p>
+      <a href={`${import.meta.env.BASE_URL}login`} className="inline-block rounded-xl bg-primary px-6 py-3 font-semibold text-primary-foreground">
+        Đăng nhập hoặc xác thực SMS
+      </a>
+    </div>
+  );
 }

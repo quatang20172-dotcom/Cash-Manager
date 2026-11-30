@@ -1,4 +1,6 @@
 #!/bin/bash
 set -e
 pnpm install --frozen-lockfile
-pnpm --filter db push
+# Preserve existing tables maintained outside Drizzle. A full schema push
+# prompts to drop/rename those tables and cannot run safely without stdin.
+pnpm --filter @workspace/db run migrate:auth

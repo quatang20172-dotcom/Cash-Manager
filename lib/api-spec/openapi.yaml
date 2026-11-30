@@ -59,6 +59,111 @@ paths:
               schema:
                 $ref: "#/components/schemas/AuthResponse"
 
+  /auth/providers:
+    get:
+      operationId: getAuthProviders
+      tags: [auth]
+      summary: Available login providers and public Firebase configuration
+      responses:
+        "200":
+          description: Provider configuration without secrets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthProviders"
+
+  /auth/firebase:
+    post:
+      operationId: authFirebase
+      tags: [auth]
+      summary: Exchange a verified Firebase identity or link it to the current account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FirebaseIdentityInput"
+      responses:
+        "200":
+          description: Signed in or identity linked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "409":
+          description: Existing account must be authenticated before linking
+        "503":
+          description: Provider is not configured
+
+  /auth/identities:
+    get:
+      operationId: getAuthIdentities
+      tags: [auth]
+      summary: List linked login methods for the authenticated user
+      responses:
+        "200":
+          description: Linked providers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AuthIdentity"
+
+  /auth/zalo/start:
+    get:
+      operationId: startZaloAuth
+      tags: [auth]
+      summary: Start Zalo OAuth v4 with a browser-bound state and PKCE
+      parameters:
+        - in: query
+          name: intent
+          schema:
+            type: string
+            enum: [login, register, link]
+        - in: query
+          name: role
+          schema:
+            type: string
+            enum: [shopper, seller]
+        - in: query
+          name: referralCode
+          schema:
+            type: string
+      responses:
+        "302":
+          description: Redirect to Zalo
+        "503":
+          description: Zalo is not configured
+
+  /auth/zalo/callback:
+    get:
+      operationId: callbackZaloAuth
+      tags: [auth]
+      summary: Validate OAuth state and exchange Zalo authorization code
+      responses:
+        "302":
+          description: Redirect to the login page with a browser-bound one-time exchange code
+
+  /auth/exchange:
+    post:
+      operationId: authExchange
+      tags: [auth]
+      summary: Consume a browser-bound one-time OAuth result
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OAuthExchangeInput"
+      responses:
+        "200":
+          description: Authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+
   /auth/login:
     post:
       operationId: authLogin
@@ -603,9 +708,15 @@ components:
           format: email
         password:
           type: string
-          minLength: 6
+          minLength: 8
+          maxLength: 128
         name:
           type: string
+          minLength: 2
+          maxLength: 100
+        phone:
+          type: string
+          maxLength: 20
         role:
           type: string
           enum: [shopper, seller]
@@ -632,6 +743,77 @@ components:
         token:
           type: string
       required: [user, token]
+
+    AuthProviders:
+      type: object
+      required: [google, facebook, phone, zalo, firebase, setupUrl]
+      properties:
+        google:
+          $ref: "#/components/schemas/AuthProviderStatus"
+        facebook:
+          $ref: "#/components/schemas/AuthProviderStatus"
+        phone:
+          $ref: "#/components/schemas/AuthProviderStatus"
+        zalo:
+          $ref: "#/components/schemas/AuthProviderStatus"
+        firebase:
+          type: [object, "null"]
+          required: [apiKey, authDomain, projectId]
+          properties:
+            apiKey:
+              type: string
+            authDomain:
+              type: string
+            projectId:
+              type: string
+        setupUrl:
+          type: string
+    AuthProviderStatus:
+      type: object
+      required: [enabled, message]
+      properties:
+        enabled:
+          type: boolean
+        message:
+          type: string
+    FirebaseIdentityInput:
+      type: object
+      required: [idToken, intent]
+      properties:
+        idToken:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        intent:
+          type: string
+          enum: [login, register, link]
+        name:
+          type: string
+          maxLength: 100
+        role:
+          type: string
+          enum: [shopper, seller]
+        referralCode:
+          type: string
+          maxLength: 40
+    OAuthExchangeInput:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          minLength: 32
+          maxLength: 128
+    AuthIdentity:
+      type: object
+      required: [provider, createdAt]
+      properties:
+        provider:
+          type: string
+          enum: [google, facebook, phone, zalo]
+        createdAt:
+          type: string
+          format: date-time
 
     User:
       type: object

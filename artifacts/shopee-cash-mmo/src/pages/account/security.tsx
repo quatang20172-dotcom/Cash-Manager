@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { useAuth } from "@/hooks/use-auth";
+import { LinkedLoginsSection } from "@/components/auth/LinkedLoginsSection";
 import { Shield, ShieldCheck, ShieldOff, Smartphone, Copy, CheckCircle2, AlertTriangle, KeyRound } from "lucide-react";
 import { setUser2faToken, clearUser2faToken } from "@/components/User2faPromptModal";
 
@@ -185,6 +186,7 @@ export default function UserSecurity() {
             </div>
           </div>
         )}
+        <LinkedLoginsSection />
       </div>
     </>
   );

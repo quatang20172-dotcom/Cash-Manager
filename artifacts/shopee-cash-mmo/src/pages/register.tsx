@@ -1,287 +1,223 @@
-import { useState, useEffect } from "react";
-import { useLocation, useSearch } from "wouter";
-import { useAuthRegister } from "@workspace/api-client-react";
+import { useState } from "react";
+import { Link, useLocation } from "wouter";
+import { useAuthRegister, type AuthResponse } from "@workspace/api-client-react";
+import { Loader2, ShoppingBag, Store, Phone, Mail, User, Tag, Check } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Loader2, ShoppingBag, Store, Phone, Mail, Lock, User, Tag, Check } from "lucide-react";
-import { Link } from "wouter";
+import { AuthShell, AuthCard, Divider, InlineError } from "@/components/auth/AuthShell";
+import { PasswordInput } from "@/components/auth/PasswordInput";
+import { SocialAuthPanel, type AuthExtras } from "@/components/auth/SocialAuthPanel";
+import { describeAuthError, roleHome } from "@/lib/auth-errors";
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+type Role = "shopper" | "seller";
+
+function passwordStrength(p: string) {
+  let s = 0;
+  if (p.length >= 8) s++;
+  if (p.length >= 12) s++;
+  if (/[A-Z]/.test(p) && /[a-z]/.test(p)) s++;
+  if (/\d/.test(p) && /[^A-Za-z0-9]/.test(p)) s++;
+  return s;
+}
 
 export default function Register() {
+  const [role, setRole] = useState<Role>("shopper");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<"shopper" | "seller">("shopper");
-  const [referralCode, setReferralCode] = useState("");
-  const [phoneError, setPhoneError] = useState("");
+  const [referralCode, setReferralCode] = useState(() =>
+    (new URLSearchParams(window.location.search).get("ref") ?? "").toUpperCase().slice(0, 40),
+  );
+  const [touched, setTouched] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const { login } = useAuth();
   const [, setLocation] = useLocation();
-  const search = useSearch();
   const { toast } = useToast();
 
-  // Pre-fill referral code from URL ?ref=CODE
-  useEffect(() => {
-    const params = new URLSearchParams(search);
-    const ref = params.get("ref");
-    if (ref) setReferralCode(ref.toUpperCase());
-  }, [search]);
-
-  function validatePhone(val: string): boolean {
-    const digits = val.replace(/\D/g, "");
-    if (!digits) { setPhoneError("Vui lòng nhập số điện thoại"); return false; }
-    if (digits.length !== 10 || !digits.startsWith("0")) {
-      setPhoneError("SĐT không hợp lệ (10 chữ số, bắt đầu 0)");
-      return false;
-    }
-    setPhoneError("");
-    return true;
-  }
+  const finish = (res: AuthResponse) => {
+    login(res.token);
+    toast({ title: "Tạo tài khoản thành công", description: `Chào mừng ${res.user.name} đến với ShopCash.` });
+    setLocation(roleHome(res.user.role));
+  };
 
   const registerMutation = useAuthRegister({
-    mutation: {
-      onSuccess: (data) => {
-        login(data.token);
-        toast({ title: "Đăng ký thành công!", description: `Chào mừng ${data.user.name} đến với ShopCash!` });
-        setLocation(data.user.role === "seller" ? "/seller" : "/");
-      },
-      onError: (error: any) => {
-        toast({ title: "Đăng ký thất bại", description: error?.message || "Vui lòng kiểm tra lại thông tin.", variant: "destructive" });
-      },
-    },
+    mutation: { onSuccess: finish, onError: (e) => setError(describeAuthError(e, "Không tạo được tài khoản. Kiểm tra lại thông tin.")) },
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email || !password || !name) return;
-    if (role === "shopper" && !validatePhone(phone)) return;
+  const phoneDigits = phone.replace(/\D/g, "");
+  const errs = {
+    name: name.trim().length < 2 ? "Họ tên cần ít nhất 2 ký tự." : null,
+    email: !EMAIL_RE.test(email.trim()) ? "Vui lòng nhập email hợp lệ." : null,
+    phone:
+      role === "shopper" && !(phoneDigits.length === 10 && phoneDigits.startsWith("0"))
+        ? "SĐT gồm 10 chữ số, bắt đầu bằng 0."
+        : null,
+    password: password.length < 8 ? "Mật khẩu cần tối thiểu 8 ký tự." : password.length > 128 ? "Mật khẩu tối đa 128 ký tự." : null,
+  };
+  const show = (k: keyof typeof errs) => (touched ? errs[k] : null);
 
+  const socialExtras = (): AuthExtras | string => {
+    if (name.trim() && name.trim().length < 2) return "Họ tên cần ít nhất 2 ký tự.";
+    return { role, ...(name.trim() ? { name: name.trim() } : {}), ...(referralCode ? { referralCode } : {}) };
+  };
+
+  const strength = passwordStrength(password);
+  const strengthLabel = ["Quá ngắn", "Tạm được", "Khá", "Mạnh", "Rất mạnh"][strength];
+
+  const onSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setTouched(true);
+    setError(null);
+    if (Object.values(errs).some(Boolean)) return;
     registerMutation.mutate({
       data: {
-        name,
-        email,
+        name: name.trim(),
+        email: email.trim(),
         password,
         role,
+        ...(phoneDigits ? { phone: phoneDigits } : {}),
         ...(referralCode ? { referralCode } : {}),
-      } as any,
-    }, {
-      // pass phone via extra body field — mutate sends to API
+      },
     });
-
-    // We need to pass phone — the generated hook doesn't support extra fields.
-    // Directly call fetch instead for full control.
-  };
-
-  // Use direct fetch since Orval hook may not support extra body fields
-  const handleSubmitDirect = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email || !password || !name) return;
-    if (role === "shopper" && !validatePhone(phone)) return;
-
-    const body: any = { name, email, password, role };
-    if (phone) body.phone = phone;
-    if (referralCode) body.referralCode = referralCode;
-
-    try {
-      registerMutation.reset?.();
-      const res = await fetch("/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        toast({ title: "Đăng ký thất bại", description: data.message || "Vui lòng kiểm tra lại thông tin.", variant: "destructive" });
-        return;
-      }
-      login(data.token);
-      toast({ title: "Đăng ký thành công!", description: `Chào mừng ${data.user.name} đến với ShopCash!` });
-      setLocation(data.user.role === "seller" ? "/seller" : "/");
-    } catch {
-      toast({ title: "Lỗi kết nối", description: "Không thể kết nối máy chủ. Thử lại sau.", variant: "destructive" });
-    }
-  };
-
-  const [isPending, setIsPending] = useState(false);
-
-  const onSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email || !password || !name) return;
-    if (role === "shopper" && !validatePhone(phone)) return;
-
-    setIsPending(true);
-    const body: any = { name, email, password, role };
-    if (phone) body.phone = phone;
-    if (referralCode) body.referralCode = referralCode;
-
-    try {
-      const res = await fetch("/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        toast({ title: "Đăng ký thất bại", description: data.message || "Vui lòng kiểm tra lại.", variant: "destructive" });
-        return;
-      }
-      login(data.token);
-      toast({ title: "Đăng ký thành công!", description: `Chào mừng ${data.user.name}!` });
-      setLocation(data.user.role === "seller" ? "/seller" : "/");
-    } catch {
-      toast({ title: "Lỗi kết nối", variant: "destructive" });
-    } finally {
-      setIsPending(false);
-    }
   };
 
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-gradient-to-br from-orange-50 to-amber-50">
-      <header className="bg-white border-b border-gray-100 px-4 py-3 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2 font-black text-lg text-orange-500">
-          <div className="w-8 h-8 rounded-lg bg-orange-500 flex items-center justify-center">
-            <span className="text-white font-black text-sm">S</span>
-          </div>
-          <span>Shop<span className="text-gray-800">Cash</span></span>
+    <AuthShell
+      topRight={
+        <Link href="/login" className="font-semibold text-[#EE4D2D] hover:underline" data-testid="link-login-top">
+          Đăng nhập
         </Link>
-        <nav className="hidden sm:flex items-center gap-5 text-sm text-gray-500">
-          <Link href="/" className="hover:text-orange-500 transition-colors">Trang chủ</Link>
-          <Link href="/affiliate" className="hover:text-orange-500 transition-colors">Hoàn tiền</Link>
-          <Link href="/huong-dan" className="hover:text-orange-500 transition-colors">Hướng dẫn</Link>
-          <Link href="/ho-tro" className="hover:text-orange-500 transition-colors">Hỗ trợ</Link>
-        </nav>
-        <Link href="/login" className="text-sm font-semibold text-orange-500 hover:underline">Đăng nhập →</Link>
-      </header>
-      <div className="flex-1 flex items-center justify-center p-4 py-8">
-      <Card className="w-full max-w-md shadow-xl border-orange-100">
-        <CardHeader className="space-y-1 text-center pb-4">
-          <div className="w-14 h-14 rounded-2xl bg-orange-500 flex items-center justify-center mx-auto mb-4 shadow-md">
-            <span className="text-white font-black text-3xl">S</span>
-          </div>
-          <CardTitle className="text-2xl font-extrabold tracking-tight">Tạo tài khoản</CardTitle>
-          <CardDescription>Kiếm tiền hoàn từ Shopee · Lazada · TikTok</CardDescription>
-        </CardHeader>
+      }
+    >
+      <AuthCard>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#EE4D2D]">Tạo tài khoản</p>
+        <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Bắt đầu nhận hoàn tiền</h1>
+        <p className="mt-1.5 text-sm text-[#8A7166]">Shopee, Lazada, TikTok Shop. Miễn phí, rút về ví hoặc ngân hàng.</p>
 
-        <CardContent>
-          <form onSubmit={onSubmit} className="space-y-4">
-            {/* Role picker */}
-            <div className="space-y-2">
-              <Label className="text-xs text-gray-500 uppercase tracking-wide">Bạn là ai?</Label>
-              <RadioGroup defaultValue="shopper" onValueChange={(v) => setRole(v as "shopper" | "seller")} className="grid grid-cols-2 gap-3">
-                {[
-                  { value: "shopper", icon: ShoppingBag, label: "Người mua", desc: "Nhận hoàn tiền" },
-                  { value: "seller", icon: Store, label: "Người bán", desc: "Tăng doanh số" },
-                ].map(({ value, icon: Icon, label, desc }) => (
-                  <div key={value}>
-                    <RadioGroupItem value={value} id={`role-${value}`} className="peer sr-only" />
-                    <Label htmlFor={`role-${value}`} className="flex flex-col items-center gap-1 rounded-xl border-2 border-muted bg-white p-3 hover:border-orange-200 peer-data-[state=checked]:border-orange-500 peer-data-[state=checked]:bg-orange-50 cursor-pointer transition-all">
-                      <Icon className="h-5 w-5 text-gray-600 peer-data-[state=checked]:text-orange-500" />
-                      <span className="font-semibold text-sm">{label}</span>
-                      <span className="text-xs text-gray-400">{desc}</span>
-                    </Label>
+        <fieldset className="mt-6">
+          <legend className="text-sm font-semibold mb-2">Bạn dùng ShopCash để</legend>
+          <div className="grid grid-cols-2 gap-2.5" role="radiogroup">
+            {([
+              { v: "shopper", icon: ShoppingBag, t: "Mua sắm", d: "Nhận hoàn tiền" },
+              { v: "seller", icon: Store, t: "Bán hàng", d: "Tăng doanh số" },
+            ] as const).map(({ v, icon: Icon, t, d }) => {
+              const on = role === v;
+              return (
+                <button
+                  key={v}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => setRole(v)}
+                  data-testid={`radio-role-${v}`}
+                  className={`text-left rounded-xl border-2 p-3.5 transition-all ${on ? "border-[#EE4D2D] bg-[#FFF4EF]" : "border-[#EFE3DA] bg-white hover:border-[#E8C5B5]"}`}
+                >
+                  <div className="flex items-center justify-between">
+                    <Icon className={`h-5 w-5 ${on ? "text-[#EE4D2D]" : "text-[#8A7166]"}`} />
+                    <span className={`h-4 w-4 rounded-full border-2 flex items-center justify-center ${on ? "border-[#EE4D2D] bg-[#EE4D2D]" : "border-[#D9C6BA]"}`}>
+                      {on && <Check className="h-2.5 w-2.5 text-white" strokeWidth={4} />}
+                    </span>
                   </div>
+                  <p className="mt-2 font-bold text-sm">{t}</p>
+                  <p className="text-xs text-[#8A7166]">{d}</p>
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+
+        <div className="mt-4 grid gap-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="name" className="font-semibold">Họ và tên</Label>
+            <div className="relative">
+              <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#B39B8F]" />
+              <Input id="name" name="name" autoComplete="name" placeholder="Nguyễn Thu Hà" value={name} maxLength={100}
+                onChange={(e) => setName(e.target.value)} data-testid="input-name"
+                className={`h-12 pl-10 rounded-xl bg-[#FFFCFA] border-[#EADBD0] ${show("name") ? "border-[#E06A4E]" : ""}`} />
+            </div>
+            {show("name") && <p className="text-xs text-[#C2410C]">{errs.name}</p>}
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="ref" className="font-semibold">
+              Mã giới thiệu <span className="font-normal text-[#A08B80]">(không bắt buộc)</span>
+            </Label>
+            <div className="relative">
+              <Tag className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#B39B8F]" />
+              <Input id="ref" name="ref" autoComplete="off" placeholder="VD: AB12CD34" value={referralCode} maxLength={40}
+                onChange={(e) => setReferralCode(e.target.value.toUpperCase().replace(/\s/g, ""))} data-testid="input-referral"
+                className="h-12 pl-10 rounded-xl bg-[#FFFCFA] border-[#EADBD0] font-mono tracking-widest uppercase" />
+            </div>
+            {referralCode && <p className="text-xs text-[#256029] flex items-center gap-1"><Check className="h-3 w-3" /> Mã sẽ được ghi nhận khi tạo tài khoản.</p>}
+          </div>
+        </div>
+
+        <p className="mt-6 text-sm font-semibold">Đăng ký nhanh</p>
+        <p className="text-xs text-[#8A7166] mb-3">Dùng vai trò, họ tên và mã giới thiệu ở trên. Không cần email nếu dùng số điện thoại.</p>
+        <SocialAuthPanel intent="register" getExtras={socialExtras} onAuthed={finish} />
+
+        <Divider label="hoặc dùng email" />
+
+        <form onSubmit={onSubmit} className="space-y-4" noValidate>
+          {role === "shopper" && (
+            <div className="space-y-1.5">
+              <Label htmlFor="phone" className="font-semibold">Số điện thoại nhận hoàn tiền</Label>
+              <div className="relative">
+                <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#B39B8F]" />
+                <Input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="0912 345 678" value={phone}
+                  onChange={(e) => setPhone(e.target.value)} data-testid="input-phone"
+                  className={`h-12 pl-10 rounded-xl bg-[#FFFCFA] border-[#EADBD0] ${show("phone") ? "border-[#E06A4E]" : ""}`} />
+              </div>
+              <p className={`text-xs ${show("phone") ? "text-[#C2410C]" : "text-[#A08B80]"}`}>{show("phone") ?? "Dùng để đối soát tiền hoàn cho đơn hàng của bạn."}</p>
+            </div>
+          )}
+          <div className="space-y-1.5">
+            <Label htmlFor="email" className="font-semibold">Email</Label>
+            <div className="relative">
+              <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#B39B8F]" />
+              <Input id="email" name="email" type="email" inputMode="email" autoComplete="email" placeholder="ten@email.com" value={email}
+                onChange={(e) => setEmail(e.target.value)} data-testid="input-email"
+                className={`h-12 pl-10 rounded-xl bg-[#FFFCFA] border-[#EADBD0] ${show("email") ? "border-[#E06A4E]" : ""}`} />
+            </div>
+            {show("email") && <p className="text-xs text-[#C2410C]">{errs.email}</p>}
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="password" className="font-semibold">Mật khẩu</Label>
+            <PasswordInput id="password" value={password} onChange={setPassword} autoComplete="new-password"
+              placeholder="Tối thiểu 8 ký tự" invalid={!!show("password")} describedBy="pw-hint" />
+            <div className="flex items-center gap-2" id="pw-hint">
+              <div className="flex gap-1 flex-1">
+                {[1, 2, 3, 4].map((i) => (
+                  <span key={i} className={`h-1 flex-1 rounded-full transition-colors ${password && strength >= i ? (strength <= 1 ? "bg-[#F59E0B]" : "bg-[#EE4D2D]") : "bg-[#F0E2D8]"}`} />
                 ))}
-              </RadioGroup>
-            </div>
-
-            {/* Name */}
-            <div className="space-y-1.5">
-              <Label htmlFor="name">Họ và tên</Label>
-              <div className="relative">
-                <User className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                <Input id="name" placeholder="Nguyễn Văn A" value={name} onChange={(e) => setName(e.target.value)} required className="pl-9 h-11" />
               </div>
+              <span className={`text-xs ${show("password") ? "text-[#C2410C]" : "text-[#A08B80]"}`}>
+                {show("password") ?? (password ? strengthLabel : "Tối thiểu 8 ký tự")}
+              </span>
             </div>
+          </div>
 
-            {/* Phone — required for shopper */}
-            {role === "shopper" && (
-              <div className="space-y-1.5">
-                <Label htmlFor="phone">
-                  Số điện thoại <span className="text-orange-500">*</span>
-                </Label>
-                <div className="relative">
-                  <Phone className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                  <Input
-                    id="phone"
-                    type="tel"
-                    placeholder="0912 345 678"
-                    value={phone}
-                    onChange={(e) => { setPhone(e.target.value); if (phoneError) validatePhone(e.target.value); }}
-                    onBlur={() => phone && validatePhone(phone)}
-                    className={`pl-9 h-11 ${phoneError ? "border-red-300 focus-visible:ring-red-300" : ""}`}
-                  />
-                  {phone && !phoneError && <Check className="absolute right-3 top-3 h-4 w-4 text-green-500" />}
-                </div>
-                {phoneError ? (
-                  <p className="text-xs text-red-500">{phoneError}</p>
-                ) : (
-                  <p className="text-xs text-gray-400">SĐT dùng để nhận tiền hoàn — cả gia đình có thể dùng chung</p>
-                )}
-              </div>
-            )}
+          {error && <InlineError message={error} />}
 
-            {/* Email */}
-            <div className="space-y-1.5">
-              <Label htmlFor="email">Email</Label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                <Input id="email" type="email" placeholder="m@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required className="pl-9 h-11" />
-              </div>
-            </div>
+          <Button type="submit" disabled={registerMutation.isPending} data-testid="button-register"
+            className="w-full h-12 rounded-xl text-base font-bold bg-[#EE4D2D] hover:bg-[#d8401f] shadow-[0_10px_24px_-12px_rgba(238,77,45,0.9)]">
+            {registerMutation.isPending ? <><Loader2 className="mr-2 h-5 w-5 animate-spin" />Đang tạo tài khoản...</> : "Tạo tài khoản"}
+          </Button>
+        </form>
 
-            {/* Password */}
-            <div className="space-y-1.5">
-              <Label htmlFor="password">Mật khẩu</Label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                <Input id="password" type="password" placeholder="Tối thiểu 6 ký tự" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} className="pl-9 h-11" />
-              </div>
-            </div>
-
-            {/* Referral code */}
-            <div className="space-y-1.5">
-              <Label htmlFor="ref">
-                Mã giới thiệu <span className="text-gray-400 font-normal">(không bắt buộc)</span>
-              </Label>
-              <div className="relative">
-                <Tag className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                <Input
-                  id="ref"
-                  placeholder="VD: AB12CD34"
-                  value={referralCode}
-                  onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
-                  className="pl-9 h-11 uppercase font-mono tracking-widest"
-                />
-              </div>
-              {referralCode && (
-                <p className="text-xs text-green-600 flex items-center gap-1">
-                  <Check className="h-3 w-3" /> Bạn được giới thiệu bởi thành viên SCM
-                </p>
-              )}
-            </div>
-
-            <Button type="submit" className="w-full h-12 text-base font-bold bg-orange-500 hover:bg-orange-600 mt-2" disabled={isPending}>
-              {isPending ? <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Đang xử lý...</> : "Đăng ký ngay"}
-            </Button>
-          </form>
-        </CardContent>
-
-        <CardFooter className="flex-col gap-3 text-center pt-2">
-          <p className="text-xs text-gray-400 leading-relaxed">
-            Bằng cách đăng ký, bạn đồng ý với <span className="text-orange-500 cursor-pointer hover:underline">Điều khoản dịch vụ</span> của SCM
-          </p>
-          <p className="text-sm text-gray-500">
-            Đã có tài khoản?{" "}
-            <Link href="/login" className="text-orange-500 hover:underline font-semibold">Đăng nhập</Link>
-          </p>
-        </CardFooter>
-      </Card>
-      </div>
-    </div>
+        <p className="mt-5 text-xs text-center text-[#A08B80] leading-relaxed">
+          Khi đăng ký, bạn đồng ý với Điều khoản dịch vụ và Chính sách bảo mật của ShopCash.
+        </p>
+        <p className="mt-3 text-sm text-center text-[#8A7166]">
+          Đã có tài khoản?{" "}
+          <Link href="/login" className="font-semibold text-[#EE4D2D] hover:underline" data-testid="link-login">Đăng nhập</Link>
+        </p>
+      </AuthCard>
+    </AuthShell>
   );
 }

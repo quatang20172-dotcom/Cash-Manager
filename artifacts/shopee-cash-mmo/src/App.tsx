@@ -9,6 +9,7 @@ import { Loader } from "@/components/ui/loader";
 // Pages
 import Login from "@/pages/login";
 import Register from "@/pages/register";
+import AuthSetup from "@/pages/auth-setup";
 import Home from "@/pages/home";
 import DealDetail from "@/pages/deal-detail";
 import Orders from "@/pages/orders";
@@ -98,27 +99,28 @@ function AppRoutes() {
       {/* Auth pages — no layout */}
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
+      <Route path="/auth/setup" component={AuthSetup} />
 
       {/* Admin pages — own full-screen layout (sidebar) */}
-      <Route path="/admin" component={AdminDashboard} />
-      <Route path="/admin/users" component={AdminUsers} />
-      <Route path="/admin/withdrawals" component={AdminWithdrawals} />
-      <Route path="/admin/orders" component={AdminOrders} />
-      <Route path="/admin/settings" component={AdminSettings} />
-      <Route path="/admin/coupons" component={AdminCoupons} />
-      <Route path="/admin/activity" component={AdminActivity} />
-      <Route path="/admin/gamification" component={AdminGamification} />
-      <Route path="/admin/blog" component={AdminBlog} />
-      <Route path="/admin/guides" component={AdminGuides} />
-      <Route path="/admin/faqs" component={AdminFaqs} />
-      <Route path="/admin/support" component={AdminSupportPage} />
-      <Route path="/admin/security" component={AdminSecurity} />
-      <Route path="/admin/rewards" component={AdminRewards} />
-      <Route path="/admin/content" component={AdminContentTemplates} />
-      <Route path="/admin/content-events" component={AdminContentEvents} />
-      <Route path="/admin/content-keywords" component={AdminContentKeywords} />
-      <Route path="/admin/ai-agent" component={AdminAiAgent} />
-      <Route path="/admin/products" component={AdminProducts} />
+      <Route path="/admin" component={() => <ProtectedRoute component={AdminDashboard} allowedRoles={["admin"]} />} />
+      <Route path="/admin/users" component={() => <ProtectedRoute component={AdminUsers} allowedRoles={["admin"]} />} />
+      <Route path="/admin/withdrawals" component={() => <ProtectedRoute component={AdminWithdrawals} allowedRoles={["admin"]} />} />
+      <Route path="/admin/orders" component={() => <ProtectedRoute component={AdminOrders} allowedRoles={["admin"]} />} />
+      <Route path="/admin/settings" component={() => <ProtectedRoute component={AdminSettings} allowedRoles={["admin"]} />} />
+      <Route path="/admin/coupons" component={() => <ProtectedRoute component={AdminCoupons} allowedRoles={["admin"]} />} />
+      <Route path="/admin/activity" component={() => <ProtectedRoute component={AdminActivity} allowedRoles={["admin"]} />} />
+      <Route path="/admin/gamification" component={() => <ProtectedRoute component={AdminGamification} allowedRoles={["admin"]} />} />
+      <Route path="/admin/blog" component={() => <ProtectedRoute component={AdminBlog} allowedRoles={["admin"]} />} />
+      <Route path="/admin/guides" component={() => <ProtectedRoute component={AdminGuides} allowedRoles={["admin"]} />} />
+      <Route path="/admin/faqs" component={() => <ProtectedRoute component={AdminFaqs} allowedRoles={["admin"]} />} />
+      <Route path="/admin/support" component={() => <ProtectedRoute component={AdminSupportPage} allowedRoles={["admin"]} />} />
+      <Route path="/admin/security" component={() => <ProtectedRoute component={AdminSecurity} allowedRoles={["admin"]} />} />
+      <Route path="/admin/rewards" component={() => <ProtectedRoute component={AdminRewards} allowedRoles={["admin"]} />} />
+      <Route path="/admin/content" component={() => <ProtectedRoute component={AdminContentTemplates} allowedRoles={["admin"]} />} />
+      <Route path="/admin/content-events" component={() => <ProtectedRoute component={AdminContentEvents} allowedRoles={["admin"]} />} />
+      <Route path="/admin/content-keywords" component={() => <ProtectedRoute component={AdminContentKeywords} allowedRoles={["admin"]} />} />
+      <Route path="/admin/ai-agent" component={() => <ProtectedRoute component={AdminAiAgent} allowedRoles={["admin"]} />} />
+      <Route path="/admin/products" component={() => <ProtectedRoute component={AdminProducts} allowedRoles={["admin"]} />} />
 
       {/* All other pages — inside AppLayout */}
       <Route>

@@ -17,16 +17,129 @@ export const HealthCheckResponse = zod.object({
 /**
  * @summary Register a new user
  */
-export const authRegisterBodyPasswordMin = 6;
+export const authRegisterBodyPasswordMin = 8;
+export const authRegisterBodyPasswordMax = 128;
+
+export const authRegisterBodyNameMin = 2;
+export const authRegisterBodyNameMax = 100;
+
+export const authRegisterBodyPhoneMax = 20;
 
 export const authRegisterBodyRoleDefault = `shopper`;
 
 export const AuthRegisterBody = zod.object({
   email: zod.string().email(),
-  password: zod.string().min(authRegisterBodyPasswordMin),
-  name: zod.string(),
+  password: zod
+    .string()
+    .min(authRegisterBodyPasswordMin)
+    .max(authRegisterBodyPasswordMax),
+  name: zod.string().min(authRegisterBodyNameMin).max(authRegisterBodyNameMax),
+  phone: zod.string().max(authRegisterBodyPhoneMax).optional(),
   role: zod.enum(["shopper", "seller"]).default(authRegisterBodyRoleDefault),
   referralCode: zod.string().optional(),
+});
+
+/**
+ * @summary Available login providers and public Firebase configuration
+ */
+export const GetAuthProvidersResponse = zod.object({
+  google: zod.object({
+    enabled: zod.boolean(),
+    message: zod.string(),
+  }),
+  facebook: zod.object({
+    enabled: zod.boolean(),
+    message: zod.string(),
+  }),
+  phone: zod.object({
+    enabled: zod.boolean(),
+    message: zod.string(),
+  }),
+  zalo: zod.object({
+    enabled: zod.boolean(),
+    message: zod.string(),
+  }),
+  firebase: zod
+    .object({
+      apiKey: zod.string(),
+      authDomain: zod.string(),
+      projectId: zod.string(),
+    })
+    .nullable(),
+  setupUrl: zod.string(),
+});
+
+/**
+ * @summary Exchange a verified Firebase identity or link it to the current account
+ */
+export const authFirebaseBodyIdTokenMax = 10000;
+
+export const authFirebaseBodyNameMax = 100;
+
+export const authFirebaseBodyReferralCodeMax = 40;
+
+export const AuthFirebaseBody = zod.object({
+  idToken: zod.string().min(1).max(authFirebaseBodyIdTokenMax),
+  intent: zod.enum(["login", "register", "link"]),
+  name: zod.string().max(authFirebaseBodyNameMax).optional(),
+  role: zod.enum(["shopper", "seller"]).optional(),
+  referralCode: zod.string().max(authFirebaseBodyReferralCodeMax).optional(),
+});
+
+export const AuthFirebaseResponse = zod.object({
+  user: zod.object({
+    id: zod.number(),
+    email: zod.string(),
+    name: zod.string(),
+    role: zod.enum(["shopper", "seller", "admin"]),
+    referralCode: zod.string(),
+    avatarUrl: zod.string().optional(),
+    createdAt: zod.coerce.date(),
+  }),
+  token: zod.string(),
+});
+
+/**
+ * @summary List linked login methods for the authenticated user
+ */
+export const GetAuthIdentitiesResponseItem = zod.object({
+  provider: zod.enum(["google", "facebook", "phone", "zalo"]),
+  createdAt: zod.coerce.date(),
+});
+export const GetAuthIdentitiesResponse = zod.array(
+  GetAuthIdentitiesResponseItem,
+);
+
+/**
+ * @summary Start Zalo OAuth v4 with a browser-bound state and PKCE
+ */
+export const StartZaloAuthQueryParams = zod.object({
+  intent: zod.enum(["login", "register", "link"]).optional(),
+  role: zod.enum(["shopper", "seller"]).optional(),
+  referralCode: zod.coerce.string().optional(),
+});
+
+/**
+ * @summary Consume a browser-bound one-time OAuth result
+ */
+export const authExchangeBodyCodeMin = 32;
+export const authExchangeBodyCodeMax = 128;
+
+export const AuthExchangeBody = zod.object({
+  code: zod.string().min(authExchangeBodyCodeMin).max(authExchangeBodyCodeMax),
+});
+
+export const AuthExchangeResponse = zod.object({
+  user: zod.object({
+    id: zod.number(),
+    email: zod.string(),
+    name: zod.string(),
+    role: zod.enum(["shopper", "seller", "admin"]),
+    referralCode: zod.string(),
+    avatarUrl: zod.string().optional(),
+    createdAt: zod.coerce.date(),
+  }),
+  token: zod.string(),
 });
 
 /**

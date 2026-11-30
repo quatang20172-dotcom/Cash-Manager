@@ -5,6 +5,8 @@ import router from "./routes";
 import { logger } from "./lib/logger";
 
 const app: Express = express();
+// The managed router is the single trusted proxy hop.
+app.set("trust proxy", 1);
 
 app.use(
   pinoHttp({

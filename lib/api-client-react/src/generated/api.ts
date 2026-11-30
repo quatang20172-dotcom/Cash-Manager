@@ -18,6 +18,8 @@ import type {
 
 import type {
   AddFundsBody,
+  AuthIdentity,
+  AuthProviders,
   AuthResponse,
   BulkCreateLinksBody,
   BulkCreateLinksResponse,
@@ -29,6 +31,7 @@ import type {
   Deal,
   DealCategory,
   DealsListResponse,
+  FirebaseIdentityInput,
   HealthStatus,
   ListDealsParams,
   ListOrdersParams,
@@ -37,12 +40,14 @@ import type {
   ListTrendingDealsParams,
   LoginBody,
   MessageResponse,
+  OAuthExchangeInput,
   Order,
   OrdersListResponse,
   RegisterBody,
   SellerDashboard,
   SellerFundResponse,
   SellerShopLink,
+  StartZaloAuthParams,
   TransactionsListResponse,
   UpdateCampaignBody,
   UpdateSellerLinkBody,
@@ -219,6 +224,497 @@ export const useAuthRegister = <
   TContext
 > => {
   return useMutation(getAuthRegisterMutationOptions(options));
+};
+
+/**
+ * @summary Available login providers and public Firebase configuration
+ */
+export const getGetAuthProvidersUrl = () => {
+  return `/api/auth/providers`;
+};
+
+export const getAuthProviders = async (
+  options?: RequestInit,
+): Promise<AuthProviders> => {
+  return customFetch<AuthProviders>(getGetAuthProvidersUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetAuthProvidersQueryKey = () => {
+  return [`/api/auth/providers`] as const;
+};
+
+export const getGetAuthProvidersQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAuthProviders>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAuthProviders>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetAuthProvidersQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getAuthProviders>>
+  > = ({ signal }) => getAuthProviders({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getAuthProviders>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetAuthProvidersQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getAuthProviders>>
+>;
+export type GetAuthProvidersQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Available login providers and public Firebase configuration
+ */
+
+export function useGetAuthProviders<
+  TData = Awaited<ReturnType<typeof getAuthProviders>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAuthProviders>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetAuthProvidersQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Exchange a verified Firebase identity or link it to the current account
+ */
+export const getAuthFirebaseUrl = () => {
+  return `/api/auth/firebase`;
+};
+
+export const authFirebase = async (
+  firebaseIdentityInput: FirebaseIdentityInput,
+  options?: RequestInit,
+): Promise<AuthResponse> => {
+  return customFetch<AuthResponse>(getAuthFirebaseUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(firebaseIdentityInput),
+  });
+};
+
+export const getAuthFirebaseMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof authFirebase>>,
+    TError,
+    { data: BodyType<FirebaseIdentityInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof authFirebase>>,
+  TError,
+  { data: BodyType<FirebaseIdentityInput> },
+  TContext
+> => {
+  const mutationKey = ["authFirebase"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof authFirebase>>,
+    { data: BodyType<FirebaseIdentityInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return authFirebase(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AuthFirebaseMutationResult = NonNullable<
+  Awaited<ReturnType<typeof authFirebase>>
+>;
+export type AuthFirebaseMutationBody = BodyType<FirebaseIdentityInput>;
+export type AuthFirebaseMutationError = ErrorType<void>;
+
+/**
+ * @summary Exchange a verified Firebase identity or link it to the current account
+ */
+export const useAuthFirebase = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof authFirebase>>,
+    TError,
+    { data: BodyType<FirebaseIdentityInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof authFirebase>>,
+  TError,
+  { data: BodyType<FirebaseIdentityInput> },
+  TContext
+> => {
+  return useMutation(getAuthFirebaseMutationOptions(options));
+};
+
+/**
+ * @summary List linked login methods for the authenticated user
+ */
+export const getGetAuthIdentitiesUrl = () => {
+  return `/api/auth/identities`;
+};
+
+export const getAuthIdentities = async (
+  options?: RequestInit,
+): Promise<AuthIdentity[]> => {
+  return customFetch<AuthIdentity[]>(getGetAuthIdentitiesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetAuthIdentitiesQueryKey = () => {
+  return [`/api/auth/identities`] as const;
+};
+
+export const getGetAuthIdentitiesQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAuthIdentities>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAuthIdentities>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetAuthIdentitiesQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getAuthIdentities>>
+  > = ({ signal }) => getAuthIdentities({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getAuthIdentities>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetAuthIdentitiesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getAuthIdentities>>
+>;
+export type GetAuthIdentitiesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List linked login methods for the authenticated user
+ */
+
+export function useGetAuthIdentities<
+  TData = Awaited<ReturnType<typeof getAuthIdentities>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAuthIdentities>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetAuthIdentitiesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Start Zalo OAuth v4 with a browser-bound state and PKCE
+ */
+export const getStartZaloAuthUrl = (params?: StartZaloAuthParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/auth/zalo/start?${stringifiedParams}`
+    : `/api/auth/zalo/start`;
+};
+
+export const startZaloAuth = async (
+  params?: StartZaloAuthParams,
+  options?: RequestInit,
+): Promise<unknown> => {
+  return customFetch<unknown>(getStartZaloAuthUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getStartZaloAuthQueryKey = (params?: StartZaloAuthParams) => {
+  return [`/api/auth/zalo/start`, ...(params ? [params] : [])] as const;
+};
+
+export const getStartZaloAuthQueryOptions = <
+  TData = Awaited<ReturnType<typeof startZaloAuth>>,
+  TError = ErrorType<void>,
+>(
+  params?: StartZaloAuthParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof startZaloAuth>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getStartZaloAuthQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof startZaloAuth>>> = ({
+    signal,
+  }) => startZaloAuth(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof startZaloAuth>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type StartZaloAuthQueryResult = NonNullable<
+  Awaited<ReturnType<typeof startZaloAuth>>
+>;
+export type StartZaloAuthQueryError = ErrorType<void>;
+
+/**
+ * @summary Start Zalo OAuth v4 with a browser-bound state and PKCE
+ */
+
+export function useStartZaloAuth<
+  TData = Awaited<ReturnType<typeof startZaloAuth>>,
+  TError = ErrorType<void>,
+>(
+  params?: StartZaloAuthParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof startZaloAuth>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getStartZaloAuthQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Validate OAuth state and exchange Zalo authorization code
+ */
+export const getCallbackZaloAuthUrl = () => {
+  return `/api/auth/zalo/callback`;
+};
+
+export const callbackZaloAuth = async (
+  options?: RequestInit,
+): Promise<unknown> => {
+  return customFetch<unknown>(getCallbackZaloAuthUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getCallbackZaloAuthQueryKey = () => {
+  return [`/api/auth/zalo/callback`] as const;
+};
+
+export const getCallbackZaloAuthQueryOptions = <
+  TData = Awaited<ReturnType<typeof callbackZaloAuth>>,
+  TError = ErrorType<void>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof callbackZaloAuth>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getCallbackZaloAuthQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof callbackZaloAuth>>
+  > = ({ signal }) => callbackZaloAuth({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof callbackZaloAuth>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type CallbackZaloAuthQueryResult = NonNullable<
+  Awaited<ReturnType<typeof callbackZaloAuth>>
+>;
+export type CallbackZaloAuthQueryError = ErrorType<void>;
+
+/**
+ * @summary Validate OAuth state and exchange Zalo authorization code
+ */
+
+export function useCallbackZaloAuth<
+  TData = Awaited<ReturnType<typeof callbackZaloAuth>>,
+  TError = ErrorType<void>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof callbackZaloAuth>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getCallbackZaloAuthQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Consume a browser-bound one-time OAuth result
+ */
+export const getAuthExchangeUrl = () => {
+  return `/api/auth/exchange`;
+};
+
+export const authExchange = async (
+  oAuthExchangeInput: OAuthExchangeInput,
+  options?: RequestInit,
+): Promise<AuthResponse> => {
+  return customFetch<AuthResponse>(getAuthExchangeUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(oAuthExchangeInput),
+  });
+};
+
+export const getAuthExchangeMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof authExchange>>,
+    TError,
+    { data: BodyType<OAuthExchangeInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof authExchange>>,
+  TError,
+  { data: BodyType<OAuthExchangeInput> },
+  TContext
+> => {
+  const mutationKey = ["authExchange"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof authExchange>>,
+    { data: BodyType<OAuthExchangeInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return authExchange(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AuthExchangeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof authExchange>>
+>;
+export type AuthExchangeMutationBody = BodyType<OAuthExchangeInput>;
+export type AuthExchangeMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Consume a browser-bound one-time OAuth result
+ */
+export const useAuthExchange = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof authExchange>>,
+    TError,
+    { data: BodyType<OAuthExchangeInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof authExchange>>,
+  TError,
+  { data: BodyType<OAuthExchangeInput> },
+  TContext
+> => {
+  return useMutation(getAuthExchangeMutationOptions(options));
 };
 
 /**

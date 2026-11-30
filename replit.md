@@ -51,7 +51,7 @@ Use **ShopCash** as the user-facing brand, without the MMO suffix. Existing tech
 - `campaigns` — seller cashback campaigns with budget tracking
 - `seller_funds` — seller available fund balance
 - `affiliate_links` — user-created affiliate tracking links with click counting
-- `otp_sessions` — OTP session tokens for wallet/withdrawal auth (24h TTL)
+- `otp_sessions` — legacy undelivered OTP records; no longer accepted for login or wallet access
 - `platform_settings` — key/value config store (commission rates, API keys, notification settings)
 - `commission_tiers` — per-platform SHARE-BASED commission split. Columns `system_percent / ref_l1_percent / ref_l2_percent / end_user_percent` are % SHARES of whatever commission a sale earns from the platform (must sum to 100, enforced by DB CHECK `commission_tiers_sum_chk`). `total_percent` is an informational reference rate (e.g. Shopee ~12%) used only for UI preview. Default seed: 70/15/10/5 for endUser/system/L1/L2 across all platforms. Admin UI at `/admin/settings` is a table editor with live preview showing effective % per tier given the reference rate. Endpoints: `GET/PUT /api/admin/commission-tiers`, `GET /api/admin/commission-tiers/preview?platform=&commissionPercent=&orderAmount=` returns the per-tier VND/% distribution for a given commission rate and order amount.
 - `user_gamification` — XP, level, coins, streak, spin tickets per user
@@ -73,7 +73,7 @@ Use **ShopCash** as the user-facing brand, without the MMO suffix. Existing tech
 - `/api/withdrawals/*` — list, create withdrawal (auth required)
 - `/api/seller/*` — dashboard, campaigns CRUD, funds, orders (seller auth)
 - `/api/affiliate/*` — preview Shopee URL, create link, list links, redirect tracker
-- `/api/otp/*` — request/verify OTP for wallet operations (24h session token)
+- `/api/otp/*` — disabled legacy request/verify endpoints (503); use configured Firebase phone login instead
 - `/api/admin/*` — admin-only: dashboard stats, users CRUD, withdrawals approval, orders/links, platform settings (requires role=admin)
 - `/api/activity/*` — fake activity notifications (GET feed, admin CRUD)
 - `/api/gamification/*` — status, checkin, missions (filtered by targetRole), mission claim, spin wheel, leaderboard, admin mission CRUD; `GET /rewards`, `POST /rewards/:id/redeem` (requireUser2fa gate for xpCost ≥ 1000), `GET /redemptions`; admin: `GET/POST/PATCH/DELETE /admin/rewards`, `GET /admin/redemptions`
@@ -116,9 +116,12 @@ Use **ShopCash** as the user-facing brand, without the MMO suffix. Existing tech
 - `/seller/tools` — seller support hub: commission calculator, link performance stats, optimization tips, FAQ accordion
 
 ### Auth Pattern
-- Token-based: SHA-256 hash stored in DB, base64 encoded `userId:random` token
-- Token stored in `localStorage` as `scm_token`
-- Password salt: fixed string `"scm-secret"`
+- Random bearer sessions verified against hashed tokens in PostgreSQL; expire after 7 days and are revoked on logout. Legacy base64 tokens and old undelivered OTP sessions are rejected.
+- Frontend compatibility token key is `token`; a separate HttpOnly cookie supports the same-origin OAuth flow. Auth changes clear user-scoped caches and step-up tokens.
+- New passwords use salted scrypt. Legacy password hashes are verified and upgraded after successful login without replacing accounts or balances.
+- Google, Facebook and real SMS OTP use Firebase; Zalo uses OAuth v4 with state, PKCE and a browser-bound one-use exchange. Existing accounts must authenticate before linking.
+- Provider status: `GET /api/auth/providers`; Vietnamese setup guide: `/auth/setup`; operational details: `docs/authentication-setup.md`. Providers remain unavailable until the owner configures them.
+- Auth regression command: `pnpm --filter @workspace/api-server run test:auth` against a running development API.
 
 ### Affiliate Link Feature (A+C UX direction)
 - `GET /api/affiliate/preview?url=` — auto-detects platform (Shopee/Lazada/TikTok), fetches product info, returns cashback estimate
