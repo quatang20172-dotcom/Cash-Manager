@@ -41,7 +41,7 @@ function PlatformBadge({ platform }: { platform: string }) {
     tiktok: { bg: "bg-gray-900", label: "TikTok" },
   };
   const m = map[platform] ?? { bg: "bg-gray-400", label: platform };
-  return <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded text-white ${m.bg}`}>{m.label}</span>;
+  return <span className={`max-w-full truncate text-[10px] font-bold px-1.5 py-0.5 rounded text-white ${m.bg}`}>{m.label}</span>;
 }
 
 function BadgeChip({ text }: { text: string }) {
@@ -50,7 +50,7 @@ function BadgeChip({ text }: { text: string }) {
   if (t.includes("hot") || t.includes("hiếm")) cls = "bg-red-500 text-white";
   else if (t.includes("new") || t.includes("mới")) cls = "bg-green-500 text-white";
   else if (t.includes("sale") || t.includes("giảm")) cls = "bg-amber-500 text-white";
-  return <span className={`text-[10px] font-black px-1.5 py-0.5 rounded ${cls}`}>{text}</span>;
+  return <span className={`max-w-full truncate text-[10px] font-black px-1.5 py-0.5 rounded ${cls}`}>{text}</span>;
 }
 
 export default function ProductsPage() {
@@ -157,11 +157,11 @@ export default function ProductsPage() {
   const hasFilter = !!activeCat || !!activePlatform || showFeaturedOnly || !!q.trim();
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-6 pb-16">
+    <div className="w-full min-w-0 max-w-6xl mx-auto px-0 pt-0 pb-16 sm:px-4 sm:pt-6">
       {/* Hero */}
       <div className="bg-gradient-to-br from-orange-500 to-amber-500 rounded-2xl p-5 mb-5 text-white shadow-md">
         <div className="flex items-center gap-2 mb-1">
-          <Sparkles className="w-5 h-5" />
+          <Sparkles className="w-5 h-5 shrink-0" />
           <h1 className="text-xl font-black">Sản phẩm hoàn tiền</h1>
         </div>
         <p className="text-sm text-white/90">
@@ -182,7 +182,7 @@ export default function ProductsPage() {
           />
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <div className="flex max-w-full items-center gap-2 overflow-x-auto no-scrollbar pb-1">
           <button
             onClick={() => setShowFeaturedOnly(v => !v)}
             className={`shrink-0 inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-full transition-colors ${
@@ -227,7 +227,7 @@ export default function ProductsPage() {
 
       {/* Grid */}
       {loading ? (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3">
           {[1,2,3,4,5,6,7,8].map(i => (
             <div key={i} className="bg-white rounded-xl border border-gray-100 overflow-hidden">
               <Skeleton className="w-full aspect-square" />
@@ -246,7 +246,7 @@ export default function ProductsPage() {
           <p className="text-xs text-gray-400 mt-1">Thử bỏ bộ lọc hoặc quay lại sau nhé</p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3">
           {filtered.map(p => {
             const price = p.price ? Number(p.price) : null;
             const oldPrice = p.originalPrice ? Number(p.originalPrice) : null;
@@ -254,7 +254,7 @@ export default function ProductsPage() {
             const discount = (price && oldPrice && oldPrice > price)
               ? Math.round((1 - price / oldPrice) * 100) : null;
             return (
-              <div key={p.id} className="bg-white rounded-xl border border-gray-100 overflow-hidden flex flex-col shadow-sm hover:shadow-md transition-shadow group" data-testid={`product-card-${p.id}`}>
+              <div key={p.id} className="min-w-0 bg-white rounded-xl border border-gray-100 overflow-hidden flex flex-col shadow-sm hover:shadow-md transition-shadow group" data-testid={`product-card-${p.id}`}>
                 <div className="relative aspect-square bg-gray-50 overflow-hidden">
                   {p.imageUrl ? (
                     <img src={p.imageUrl} alt={p.title} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform" onError={e => (e.currentTarget.style.display = "none")} />
@@ -263,29 +263,31 @@ export default function ProductsPage() {
                       <ShoppingCart className="w-10 h-10 text-gray-200" />
                     </div>
                   )}
-                  <div className="absolute top-2 left-2 flex items-center gap-1">
-                    <PlatformBadge platform={p.platform} />
-                    {p.badge && <BadgeChip text={p.badge} />}
-                    {p.isFeatured && (
-                      <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-gradient-to-r from-orange-500 to-amber-500 text-white inline-flex items-center gap-0.5">
-                        <Flame className="w-2.5 h-2.5" /> HOT
-                      </span>
+                  <div className="absolute inset-x-2 top-2 flex items-start justify-between gap-1">
+                    <div className="min-w-0 flex flex-wrap items-start gap-1">
+                      <PlatformBadge platform={p.platform} />
+                      {p.badge && <BadgeChip text={p.badge} />}
+                      {p.isFeatured && !p.badge?.toLowerCase().includes("hot") && (
+                        <span className="max-w-full text-[10px] font-black px-1.5 py-0.5 rounded bg-gradient-to-r from-orange-500 to-amber-500 text-white inline-flex items-center gap-0.5">
+                          <Flame className="w-2.5 h-2.5 shrink-0" /> HOT
+                        </span>
+                      )}
+                    </div>
+                    {discount && (
+                      <div className="shrink-0 bg-red-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded">
+                        -{discount}%
+                      </div>
                     )}
                   </div>
-                  {discount && (
-                    <div className="absolute top-2 right-2 bg-red-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded">
-                      -{discount}%
-                    </div>
-                  )}
                 </div>
-                <div className="p-3 flex-1 flex flex-col">
-                  <p className="text-xs font-semibold text-gray-800 line-clamp-2 leading-tight min-h-[2.25rem]">{p.title}</p>
+                <div className="min-w-0 p-2.5 sm:p-3 flex-1 flex flex-col">
+                  <p className="text-xs font-semibold text-gray-800 line-clamp-2 break-words leading-snug min-h-[2.25rem]">{p.title}</p>
                   {p.shopName && <p className="text-[10px] text-gray-400 mt-0.5 truncate">{p.shopName}</p>}
 
                   <div className="mt-1.5">
                     {price != null && (
-                      <div className="flex items-baseline gap-1.5">
-                        <span className="text-orange-600 font-black text-sm">{formatVnd(price)}</span>
+                      <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                        <span className="break-words text-orange-600 font-black text-sm">{formatVnd(price)}</span>
                         {oldPrice && oldPrice > price && (
                           <span className="text-[10px] text-gray-400 line-through">{formatVnd(oldPrice)}</span>
                         )}
@@ -298,7 +300,7 @@ export default function ProductsPage() {
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2 mt-1 text-[10px] text-gray-400">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 mb-2 text-[10px] text-gray-400">
                     {p.rating && (
                       <span className="inline-flex items-center gap-0.5">
                         <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" /> {Number(p.rating).toFixed(1)}
@@ -307,22 +309,22 @@ export default function ProductsPage() {
                     {p.soldCount > 0 && <span>Đã bán {p.soldCount.toLocaleString("vi-VN")}</span>}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-1.5 mt-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mt-auto pt-1">
                     <Button
                       onClick={() => handleBuy(p)}
-                      className="h-8 px-2 text-[11px] bg-orange-500 hover:bg-orange-600 text-white font-bold"
+                      className="min-w-0 w-full min-h-11 sm:min-h-9 px-1.5 py-2 gap-1 text-xs sm:text-[11px] [&_svg]:size-3.5 bg-orange-500 hover:bg-orange-600 text-white font-bold"
                       data-testid={`button-buy-${p.id}`}
                     >
-                      <ShoppingCart className="w-3 h-3 mr-1" /> Mua ngay
+                      <ShoppingCart /> Mua ngay
                     </Button>
                     <Button
                       onClick={() => generateLink(p)}
                       disabled={genBusy === p.id}
                       variant="outline"
-                      className="h-8 px-2 text-[11px] border-orange-200 text-orange-600 hover:bg-orange-50 font-bold"
+                      className="min-w-0 w-full min-h-11 sm:min-h-9 px-1.5 py-2 gap-1 text-xs sm:text-[11px] [&_svg]:size-3.5 border-orange-200 text-orange-600 hover:bg-orange-50 font-bold"
                       data-testid={`button-get-link-${p.id}`}
                     >
-                      <Link2 className="w-3 h-3 mr-1" /> {genBusy === p.id ? "..." : "Lấy link"}
+                      <Link2 /> {genBusy === p.id ? "..." : "Lấy link"}
                     </Button>
                   </div>
                 </div>
