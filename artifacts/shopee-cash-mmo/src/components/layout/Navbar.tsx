@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Wallet, LogOut, LayoutDashboard, Megaphone, User, Link2, ShoppingCart, Tag, Home, ShoppingBag, Trophy, BookOpen, Wrench, GraduationCap, Heart, Headphones, BarChart2, Banknote, Bell, Store, Gift, Shield, Pencil, Search, Video, Lightbulb, BookMarked, ChevronDown, FileText, DollarSign, TrendingUp, Sparkles, Image as ImageIcon, LifeBuoy, Target, Users } from "lucide-react";
+import { Wallet, LogOut, LayoutDashboard, Megaphone, User, Link2, ShoppingCart, Tag, ShoppingBag, Trophy, BookOpen, Wrench, GraduationCap, Heart, Headphones, BarChart2, Banknote, Bell, Store, Gift, Shield, Pencil, Search, Video, Lightbulb, BookMarked, ChevronDown, FileText, DollarSign, TrendingUp, Sparkles, Image as ImageIcon, LifeBuoy, Target, Users } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 function ShopeeIcon({ size = 16 }: { size?: number }) {
@@ -57,7 +57,6 @@ export function Navbar() {
   }, [isAuthenticated]);
 
   const shopperLinks = [
-    { href: "/", label: "Trang chủ", icon: Home },
     { href: "/products", label: "Sản phẩm", icon: ShoppingBag },
     { href: "/affiliate", label: "Hoàn tiền", icon: Link2 },
     { href: "/coupons", label: "Mã giảm giá", icon: Tag },
@@ -68,7 +67,6 @@ export function Navbar() {
   ];
 
   const guestLinks = [
-    { href: "/", label: "Trang chủ", icon: Home },
     { href: "/products", label: "Sản phẩm", icon: ShoppingBag },
     { href: "/affiliate", label: "Hoàn tiền", icon: Link2 },
     { href: "/coupons", label: "Mã giảm giá", icon: Tag },
@@ -122,7 +120,7 @@ export function Navbar() {
     <nav className="sticky top-0 z-50 w-full border-b bg-white shadow-sm">
       <div className="container mx-auto px-4 h-14 flex items-center justify-between gap-2">
         {/* Logo */}
-        <Link href={isSeller ? "/seller" : "/"} className="flex items-center gap-2 shrink-0">
+        <Link href="/" aria-label="ShopCash — về trang chủ" className="flex items-center gap-2 shrink-0">
           <div className="w-8 h-8 rounded-lg bg-orange-500 flex items-center justify-center shadow-sm">
             <span className="text-white font-black text-base">S</span>
           </div>
