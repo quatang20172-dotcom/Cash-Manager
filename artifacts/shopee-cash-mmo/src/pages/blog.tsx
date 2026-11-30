@@ -90,7 +90,7 @@ export default function Blog() {
       {/* Header */}
       <div className="text-center py-8 bg-gradient-to-br from-orange-50 to-amber-50 rounded-2xl">
         <div className="text-4xl mb-3">📝</div>
-        <h1 className="text-3xl font-black text-gray-900">Blog ShopeeCash MMO</h1>
+        <h1 className="text-3xl font-black text-gray-900">Blog ShopCash</h1>
         <p className="text-gray-500 mt-2 text-sm">Mẹo kiếm tiền, chia sẻ kinh nghiệm hoàn tiền & MMO</p>
         {/* Search */}
         <div className="relative max-w-sm mx-auto mt-5">

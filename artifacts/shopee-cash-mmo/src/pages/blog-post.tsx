@@ -48,7 +48,7 @@ export default function BlogPost() {
       .finally(() => setLoading(false));
 
     return () => {
-      document.title = "ShopeeCash MMO";
+      document.title = "ShopCash";
       removeMeta("description"); removeMeta("keywords");
       removeOgMeta("og:title"); removeOgMeta("og:description");
       removeOgMeta("og:image"); removeOgMeta("og:type");

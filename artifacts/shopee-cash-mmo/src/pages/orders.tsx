@@ -61,7 +61,7 @@ export default function Orders() {
                 <ShoppingBag className="w-12 h-12 text-muted-foreground mb-4 opacity-50" />
                 <h3 className="text-lg font-semibold mb-2">Chưa có đơn hàng nào</h3>
                 <p className="text-muted-foreground mb-6 max-w-sm">
-                  Bạn chưa mua sản phẩm nào qua ShopeeCash. Hãy khám phá các deal hot để nhận hoàn tiền!
+                  Bạn chưa mua sản phẩm nào qua ShopCash. Hãy khám phá các deal hot để nhận hoàn tiền!
                 </p>
                 <Button asChild>
                   <Link href="/">Khám phá Deal ngay</Link>

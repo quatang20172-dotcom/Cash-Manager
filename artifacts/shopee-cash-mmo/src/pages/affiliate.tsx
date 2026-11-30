@@ -189,7 +189,7 @@ function ReceiptCardDialog({ open, onOpenChange, data }: { open: boolean; onOpen
     if (out) {
       const a = document.createElement("a");
       a.href = out.dataUrl;
-      a.download = `shopeecash-${Date.now()}.png`;
+      a.download = `shopcash-${Date.now()}.png`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -203,8 +203,8 @@ function ReceiptCardDialog({ open, onOpenChange, data }: { open: boolean; onOpen
     const out = await generatePng();
     setBusy(false);
     if (!out) return;
-    const file = new File([out.blob], `shopeecash-saving.png`, { type: "image/png" });
-    const text = `Mình vừa tiết kiệm ${savings.toLocaleString("vi-VN")}đ nhờ ShopeeCash MMO! ${data.trackingUrl}`;
+    const file = new File([out.blob], `shopcash-saving.png`, { type: "image/png" });
+    const text = `Mình vừa tiết kiệm ${savings.toLocaleString("vi-VN")}đ nhờ ShopCash! ${data.trackingUrl}`;
     if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
       try { await navigator.share({ files: [file], text, title: "Thẻ tiết kiệm" }); return; }
       catch (err) { if ((err as Error).name === "AbortError") return; }
@@ -252,7 +252,7 @@ function ReceiptCardDialog({ open, onOpenChange, data }: { open: boolean; onOpen
                 <div className="w-8 h-8 rounded-full bg-orange-500 flex items-center justify-center">
                   <Wallet className="w-4 h-4 text-white" />
                 </div>
-                <span className="text-sm font-black text-orange-700">ShopeeCash MMO</span>
+                <span className="text-sm font-black text-orange-700">ShopCash</span>
               </div>
 
               <div className="text-center mt-6 mb-4">
@@ -270,7 +270,7 @@ function ReceiptCardDialog({ open, onOpenChange, data }: { open: boolean; onOpen
               <div className="mt-auto flex items-end justify-between">
                 <div>
                   <p className="text-[9px] text-orange-700/70 font-bold uppercase">Quét mã để mua &amp; nhận hoàn</p>
-                  <p className="text-[10px] text-orange-700/60 mt-0.5">ShopeeCash MMO</p>
+                  <p className="text-[10px] text-orange-700/60 mt-0.5">ShopCash</p>
                 </div>
                 <div className="bg-white p-1.5 rounded-lg shadow-sm">
                   <QRCodeSVG value={data.trackingUrl} size={56} level="M" />
@@ -620,9 +620,9 @@ function SavedLinkCard({ link, isNew, onOpenReceipt }: { link: AffiliateLink; is
   const handleShare = async () => {
     const text = link.productTitle
       ? `Mua "${link.productTitle}" qua link này để được hoàn tiền ${link.cashbackPercent}%!\n${trackingUrl}`
-      : `Link hoàn tiền ${link.cashbackPercent}% ShopeeCash:\n${trackingUrl}`;
+      : `Link hoàn tiền ${link.cashbackPercent}% ShopCash:\n${trackingUrl}`;
     if (navigator.share) {
-      try { await navigator.share({ title: "ShopeeCash — Link hoàn tiền", text, url: trackingUrl }); return; }
+      try { await navigator.share({ title: "ShopCash — Link hoàn tiền", text, url: trackingUrl }); return; }
       catch {}
     }
     await smartCopy(trackingUrl);

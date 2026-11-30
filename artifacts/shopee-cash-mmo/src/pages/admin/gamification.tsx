@@ -172,13 +172,13 @@ export default function AdminGamification() {
                 <div>
                   <label className="text-xs text-gray-600 mb-1 block">Tên nhiệm vụ *</label>
                   <input required value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
-                    placeholder="VD: Đăng bài giới thiệu ShopeeCash lên Facebook"
+                    placeholder="VD: Đăng bài giới thiệu ShopCash lên Facebook"
                     className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-300" />
                 </div>
                 <div>
                   <label className="text-xs text-gray-600 mb-1 block">Mô tả ngắn *</label>
                   <input required value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
-                    placeholder="VD: Chia sẻ link giới thiệu ShopeeCash trên trang cá nhân"
+                    placeholder="VD: Chia sẻ link giới thiệu ShopCash trên trang cá nhân"
                     className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-300" />
                 </div>
               </div>

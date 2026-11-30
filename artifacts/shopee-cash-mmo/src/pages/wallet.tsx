@@ -414,7 +414,7 @@ function GuestWallet({ session, onLogout }: { session: OtpSession; onLogout: () 
       {/* Header + OTP badge */}
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-3xl font-bold mb-1">Ví ShopeeCash</h1>
+          <h1 className="text-3xl font-bold mb-1">Ví ShopCash</h1>
           <div className="flex items-center gap-2">
             <div className="flex items-center gap-1.5 bg-green-50 border border-green-200 rounded-full px-3 py-1 text-xs text-green-700 font-medium">
               <Shield className="w-3 h-3" />
@@ -674,7 +674,7 @@ function AuthenticatedWallet() {
   return (
     <div className="max-w-5xl mx-auto space-y-8 pb-10">
       <div>
-        <h1 className="text-3xl font-bold mb-2">Ví ShopeeCash</h1>
+        <h1 className="text-3xl font-bold mb-2">Ví ShopCash</h1>
         <p className="text-muted-foreground">Quản lý số dư, theo dõi lịch sử hoàn tiền và rút tiền.</p>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

@@ -388,7 +388,7 @@ export default function Profile() {
                 className="gap-1.5 border-gray-200"
                 onClick={async () => {
                   if (navigator.share) {
-                    await navigator.share({ title: "ShopeeCash MMO", text: `Dùng mã ${user.referralCode} để nhận hoàn tiền cao hơn!`, url: referralLink });
+                    await navigator.share({ title: "ShopCash", text: `Dùng mã ${user.referralCode} để nhận hoàn tiền cao hơn!`, url: referralLink });
                   } else {
                     await navigator.clipboard.writeText(referralLink);
                     toast({ title: "Đã sao chép link!" });

@@ -47,7 +47,7 @@ export default function Register() {
     mutation: {
       onSuccess: (data) => {
         login(data.token);
-        toast({ title: "Đăng ký thành công!", description: `Chào mừng ${data.user.name} đến với ShopeeCash!` });
+        toast({ title: "Đăng ký thành công!", description: `Chào mừng ${data.user.name} đến với ShopCash!` });
         setLocation(data.user.role === "seller" ? "/seller" : "/");
       },
       onError: (error: any) => {
@@ -100,7 +100,7 @@ export default function Register() {
         return;
       }
       login(data.token);
-      toast({ title: "Đăng ký thành công!", description: `Chào mừng ${data.user.name} đến với ShopeeCash!` });
+      toast({ title: "Đăng ký thành công!", description: `Chào mừng ${data.user.name} đến với ShopCash!` });
       setLocation(data.user.role === "seller" ? "/seller" : "/");
     } catch {
       toast({ title: "Lỗi kết nối", description: "Không thể kết nối máy chủ. Thử lại sau.", variant: "destructive" });
@@ -147,7 +147,7 @@ export default function Register() {
           <div className="w-8 h-8 rounded-lg bg-orange-500 flex items-center justify-center">
             <span className="text-white font-black text-sm">S</span>
           </div>
-          ShopeeCash<span className="text-gray-800">MMO</span>
+          <span>Shop<span className="text-gray-800">Cash</span></span>
         </Link>
         <nav className="hidden sm:flex items-center gap-5 text-sm text-gray-500">
           <Link href="/" className="hover:text-orange-500 transition-colors">Trang chủ</Link>

@@ -57,7 +57,7 @@ export default function GuidesPage() {
         <div className="text-4xl mb-3">📚</div>
         <h1 className="text-2xl font-black text-gray-900 mb-2">Trung tâm Hướng dẫn</h1>
         <p className="text-gray-500 text-sm max-w-md mx-auto">
-          Mọi thứ bạn cần biết để bắt đầu kiếm tiền với ShopeeCash MMO — từ cơ bản đến nâng cao.
+          Mọi thứ bạn cần biết để bắt đầu kiếm tiền với ShopCash — từ cơ bản đến nâng cao.
         </p>
         {/* Search */}
         <div className="mt-5 relative max-w-sm mx-auto">

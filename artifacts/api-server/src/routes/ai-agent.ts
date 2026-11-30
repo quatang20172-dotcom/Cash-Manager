@@ -15,7 +15,7 @@ function requireAdmin(req: AuthRequest, res: Response, next: any) {
 
 router.use(requireAuth, requireAdmin);
 
-const SYSTEM_PROMPT = `Bạn là AI Agent chuyên tư vấn luật và chính sách sàn thương mại điện tử tại Việt Nam, đặc biệt là Shopee, Lazada và TikTok Shop. Bạn hỗ trợ đội ngũ quản trị viên của nền tảng ShopeeCash MMO — một nền tảng hoàn tiền & affiliate marketing.
+const SYSTEM_PROMPT = `Bạn là AI Agent chuyên tư vấn luật và chính sách sàn thương mại điện tử tại Việt Nam, đặc biệt là Shopee, Lazada và TikTok Shop. Bạn hỗ trợ đội ngũ quản trị viên của nền tảng ShopCash — một nền tảng hoàn tiền & affiliate marketing.
 
 ## Vai trò của bạn
 - Giải thích các quy định, điều khoản, chính sách của Shopee, Lazada, TikTok Shop bằng tiếng Việt

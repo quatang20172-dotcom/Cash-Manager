@@ -91,7 +91,7 @@ export default function AdminDashboard() {
       <div className="space-y-6">
         <div>
           <h1 className="text-xl font-bold text-gray-900">Tổng quan</h1>
-          <p className="text-sm text-gray-500 mt-0.5">Dữ liệu thời gian thực của nền tảng ShopeeCash</p>
+          <p className="text-sm text-gray-500 mt-0.5">Dữ liệu thời gian thực của nền tảng ShopCash</p>
         </div>
 
         {/* KPI Grid */}

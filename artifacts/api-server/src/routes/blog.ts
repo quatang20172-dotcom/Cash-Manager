@@ -145,7 +145,7 @@ router.post("/admin/ai-seo", requireAuth, async (req: AuthRequest, res) => {
     const wordCount = (content ?? "").trim().split(/\s+/).length;
     const readingTime = Math.max(1, Math.round(wordCount / 200));
 
-    const prompt = `Bạn là chuyên gia SEO cho website cashback & MMO Việt Nam tên ShopeeCash MMO.
+    const prompt = `Bạn là chuyên gia SEO cho website cashback & MMO Việt Nam tên ShopCash.
 
 Hãy phân tích bài viết blog sau và tạo ra các thông tin SEO tối ưu:
 

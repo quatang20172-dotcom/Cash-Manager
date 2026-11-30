@@ -50,7 +50,7 @@ export default function Login() {
           <div className="w-8 h-8 rounded-lg bg-orange-500 flex items-center justify-center">
             <span className="text-white font-black text-sm">S</span>
           </div>
-          ShopeeCash<span className="text-gray-800">MMO</span>
+          <span>Shop<span className="text-gray-800">Cash</span></span>
         </Link>
         <nav className="hidden sm:flex items-center gap-5 text-sm text-gray-500">
           <Link href="/" className="hover:text-orange-500 transition-colors">Trang chủ</Link>
@@ -68,7 +68,7 @@ export default function Login() {
           </div>
           <CardTitle className="text-2xl font-bold tracking-tight">Đăng nhập</CardTitle>
           <CardDescription className="text-muted-foreground">
-            Nhập email và mật khẩu để truy cập tài khoản ShopeeCash
+            Nhập email và mật khẩu để truy cập tài khoản ShopCash
           </CardDescription>
         </CardHeader>
         <CardContent>

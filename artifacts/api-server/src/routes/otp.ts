@@ -27,7 +27,7 @@ router.post("/request", async (req, res) => {
     .from(usersTable).where(eq(usersTable.phone, normalizedPhone)).limit(1);
 
   if (!user) {
-    res.status(404).json({ message: "Số điện thoại chưa đăng ký tài khoản ShopeeCash" });
+    res.status(404).json({ message: "Số điện thoại chưa đăng ký tài khoản ShopCash" });
     return;
   }
 

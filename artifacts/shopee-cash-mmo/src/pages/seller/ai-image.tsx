@@ -133,7 +133,7 @@ export default function AIImage() {
     if (!image) return;
     const a = document.createElement("a");
     a.href = image;
-    a.download = `shopeecash-ai-${tool}-${Date.now()}.png`;
+    a.download = `shopcash-ai-${tool}-${Date.now()}.png`;
     a.click();
   }
 

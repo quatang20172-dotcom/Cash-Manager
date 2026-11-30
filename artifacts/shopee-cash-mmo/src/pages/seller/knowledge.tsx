@@ -95,7 +95,7 @@ const KNOWLEDGE_ARTICLES = [
     desc: "Hướng dẫn từng bước từ tạo tài khoản đến nhận tiền thưởng đầu tiên",
     time: "5 phút", badge: "Cơ bản", badgeColor: "bg-green-100 text-green-700",
     content: [
-      "Đăng ký tài khoản Seller trên ShopeeCash MMO",
+      "Đăng ký tài khoản Seller trên ShopCash",
       "Tạo link hoàn tiền cho sản phẩm muốn quảng bá",
       "Chia sẻ link trên mạng xã hội, nhóm chat, story",
       "Người dùng click link & mua hàng → bạn nhận hoa hồng",

@@ -69,7 +69,7 @@ export default function FaqPage() {
         <div className="text-4xl mb-3">❓</div>
         <h1 className="text-2xl font-black text-gray-900 mb-2">Câu hỏi thường gặp</h1>
         <p className="text-gray-500 text-sm max-w-md mx-auto">
-          Giải đáp nhanh những thắc mắc phổ biến về ShopeeCash MMO.
+          Giải đáp nhanh những thắc mắc phổ biến về ShopCash.
         </p>
         <div className="mt-5 relative max-w-sm mx-auto">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />

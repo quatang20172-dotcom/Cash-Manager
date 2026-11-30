@@ -127,7 +127,7 @@ export function Navbar() {
             <span className="text-white font-black text-base">S</span>
           </div>
           <span className="font-bold text-lg tracking-tight text-gray-900 hidden sm:inline-block">
-            ShopeeCash<span className="text-orange-500">MMO</span>
+            Shop<span className="text-orange-500">Cash</span>
           </span>
         </Link>
 

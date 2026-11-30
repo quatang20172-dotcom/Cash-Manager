@@ -207,7 +207,7 @@ export default function DealDetail() {
           
           <Alert className="mt-8 bg-blue-50 border-blue-200 text-blue-800">
             <ShieldCheck className="h-4 w-4 text-blue-600" />
-            <AlertTitle className="text-blue-900">Cam kết từ ShopeeCash</AlertTitle>
+            <AlertTitle className="text-blue-900">Cam kết từ ShopCash</AlertTitle>
             <AlertDescription className="text-blue-800/80">
               Hoàn tiền 100% minh bạch. Nếu hệ thống sót đơn, bạn có thể gửi yêu cầu hỗ trợ kèm mã đơn hàng Shopee để được xử lý.
             </AlertDescription>

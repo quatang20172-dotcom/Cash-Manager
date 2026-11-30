@@ -66,7 +66,7 @@ function SeoScore({ title, description, keywords }: { title: string; description
 function SnippetPreview({ title, description, slug }: { title: string; description: string; slug: string }) {
   const displayTitle = title || "Tiêu đề SEO...";
   const displayDesc = description || "Mô tả meta của bài viết sẽ xuất hiện ở đây...";
-  const displayUrl = `shopeecashmmo.vn/blog/${slug || "url-bai-viet"}`;
+  const displayUrl = `${window.location.origin}/blog/${slug || "url-bai-viet"}`;
 
   return (
     <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-1">

@@ -1,6 +1,6 @@
 kind = "web"
 previewPath = "/"
-title = "ShopeeCash MMO"
+title = "ShopCash"
 version = "1.0.0"
 id = "artifacts/shopee-cash-mmo"
 router = "path"

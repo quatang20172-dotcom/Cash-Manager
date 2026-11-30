@@ -457,7 +457,7 @@ function ReceiptCardDialog({ link, shortUrl }: { link: ShopLink; shortUrl: strin
     if (out) {
       const a = document.createElement("a");
       a.href = out.dataUrl;
-      a.download = `shopeecash-${link.shortCode}.png`;
+      a.download = `shopcash-${link.shortCode}.png`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -470,8 +470,8 @@ function ReceiptCardDialog({ link, shortUrl }: { link: ShopLink; shortUrl: strin
     const out = await generatePng();
     setBusy(false);
     if (!out) return;
-    const file = new File([out.blob], `shopeecash-${link.shortCode}.png`, { type: "image/png" });
-    const text = `Tôi vừa tiết kiệm ${totalSavings.toLocaleString("vi-VN")}đ nhờ ShopeeCash MMO! ${shortUrl}`;
+    const file = new File([out.blob], `shopcash-${link.shortCode}.png`, { type: "image/png" });
+    const text = `Tôi vừa tiết kiệm ${totalSavings.toLocaleString("vi-VN")}đ nhờ ShopCash! ${shortUrl}`;
     if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
       try {
         await navigator.share({ files: [file], text, title: "Hoá đơn tiết kiệm" });
@@ -513,7 +513,7 @@ function ReceiptCardDialog({ link, shortUrl }: { link: ShopLink; shortUrl: strin
                 <div className="w-8 h-8 rounded-full bg-orange-500 flex items-center justify-center">
                   <Wallet className="w-4 h-4 text-white" />
                 </div>
-                <span className="text-sm font-black text-orange-700">ShopeeCash MMO</span>
+                <span className="text-sm font-black text-orange-700">ShopCash</span>
               </div>
 
               <div className="text-center mt-6 mb-4">

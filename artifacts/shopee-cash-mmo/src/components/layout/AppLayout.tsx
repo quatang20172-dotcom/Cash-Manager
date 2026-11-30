@@ -15,10 +15,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             <div className="w-6 h-6 rounded bg-primary flex items-center justify-center">
               <span className="text-primary-foreground font-bold text-xs">S</span>
             </div>
-            <span className="font-semibold tracking-tight text-sm">ShopeeCash MMO</span>
+            <span className="font-semibold tracking-tight text-sm">ShopCash</span>
           </div>
           <p className="text-sm text-muted-foreground">
-            &copy; {new Date().getFullYear()} ShopeeCash. Đã đăng ký bản quyền.
+            &copy; {new Date().getFullYear()} ShopCash. Đã đăng ký bản quyền.
           </p>
         </div>
       </footer>

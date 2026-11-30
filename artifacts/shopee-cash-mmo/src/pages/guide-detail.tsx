@@ -35,14 +35,14 @@ export default function GuideDetail() {
       .then(d => {
         if (!d) return;
         setGuide(d);
-        document.title = `${d.title} — ShopeeCash MMO`;
+        document.title = `${d.title} — ShopCash`;
         fetch(`${BASE}/api/guides`).then(r => r.json()).then(all => {
           setRelated((all as Guide[]).filter((g: Guide) => g.slug !== slug && g.category === d.category).slice(0, 3));
         });
       })
       .catch(() => setNotFound(true))
       .finally(() => setLoading(false));
-    return () => { document.title = "ShopeeCash MMO"; };
+    return () => { document.title = "ShopCash"; };
   }, [slug]);
 
   if (loading) {

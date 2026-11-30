@@ -165,7 +165,7 @@ export default function ShopPage() {
 
       {/* Footer note */}
       <div className="mt-10 text-center">
-        <p className="text-sm text-gray-400">Powered by <span className="font-bold text-orange-500">ShopeeCash MMO</span> · Nền tảng affiliate cho nhà bán hàng Shopee, Lazada, TikTok</p>
+        <p className="text-sm text-gray-400">Powered by <span className="font-bold text-orange-500">ShopCash</span> · Nền tảng affiliate cho nhà bán hàng Shopee, Lazada, TikTok</p>
         <Link href="/register" className="inline-block mt-2 text-xs text-orange-500 hover:underline font-semibold">
           Đăng ký miễn phí để tạo shop affiliate của bạn →
         </Link>

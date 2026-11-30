@@ -25,9 +25,10 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - `pnpm --filter @workspace/api-server run dev` — run API server locally
 
-## Project: ShopeeCash MMO (SCM)
+## Project: ShopCash (formerly ShopeeCash MMO)
 
 A cashback platform connecting Vietnamese shoppers and sellers on Shopee.
+Use **ShopCash** as the user-facing brand, without the MMO suffix. Existing technical package names, identifiers, and routes remain unchanged.
 
 ### Artifacts
 - `artifacts/api-server` — Express API server on port 8080, routed via `/api`

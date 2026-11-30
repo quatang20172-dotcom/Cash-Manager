@@ -56,7 +56,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
               <Shield className="w-4 h-4 text-white" />
             </div>
             <div>
-              <p className="text-white font-bold text-sm leading-none">ShopeeCash</p>
+              <p className="text-white font-bold text-sm leading-none">ShopCash</p>
               <p className="text-gray-400 text-[10px] mt-0.5">Admin Panel</p>
             </div>
           </div>
