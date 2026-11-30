@@ -1,1 +1,2 @@
 - [Optional AI availability](optional-ai.md) — missing AI configuration must not prevent login or administration.
+- [Homepage layout constraints](homepage-layout.md) — keep Top Affiliates compact; preview-only work does not resolve a complaint about the actual homepage.

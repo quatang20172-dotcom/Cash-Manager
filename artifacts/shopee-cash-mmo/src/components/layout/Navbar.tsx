@@ -191,14 +191,12 @@ export function Navbar() {
         {/* Right: auth */}
         <div className="flex items-center gap-2 shrink-0">
           {!isAuthenticated ? (
-            <div className="flex items-center gap-2">
-              <Link href="/login">
-                <Button variant="ghost" size="sm" className="text-sm">Đăng nhập</Button>
+            <Button asChild size="sm" className="min-h-10 gap-1.5 bg-orange-500 px-3 text-sm hover:bg-orange-600">
+              <Link href="/login" aria-label="Tài khoản: đăng nhập hoặc đăng ký">
+                <User className="size-4" aria-hidden="true" />
+                Tài khoản
               </Link>
-              <Link href="/register">
-                <Button size="sm" className="bg-orange-500 hover:bg-orange-600 text-sm">Đăng ký</Button>
-              </Link>
-            </div>
+            </Button>
           ) : (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

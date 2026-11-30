@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import {
   useListDeals,
-  useListTrendingDeals,
   useListDealCategories,
 } from "@workspace/api-client-react";
 import { formatCurrency, formatPercent } from "@/lib/format";
@@ -13,137 +12,18 @@ import { Badge } from "@/components/ui/badge";
 import { Loader } from "@/components/ui/loader";
 import { ActivityTicker } from "@/components/ActivityTicker";
 import { useAuth } from "@/hooks/use-auth";
+import { HomeCashbackSection } from "@/components/HomeCashbackSection";
+import { HotDealsSection } from "@/components/HotDealsSection";
 import {
   Search,
-  Flame,
   Tag,
   ShoppingBag,
   Star,
   Link2,
-  Trophy,
-  MousePointerClick,
   TrendingUp,
   Wallet,
   ArrowRight,
 } from "lucide-react";
-
-const API_BASE = "/api";
-
-interface TopAffiliate {
-  rank: number;
-  displayName: string;
-  totalLinks: number;
-  totalClicks: number;
-  totalCashback: number;
-}
-
-function useTopAffiliates() {
-  const [data, setData] = useState<TopAffiliate[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetch(`${API_BASE}/stats/top-affiliates`)
-      .then(r => r.json())
-      .then(d => setData(Array.isArray(d) ? d : []))
-      .catch(() => setData([]))
-      .finally(() => setLoading(false));
-  }, []);
-
-  return { data, loading };
-}
-
-const RANK_MEDALS = ["🥇", "🥈", "🥉"];
-
-function TopAffiliatesSection() {
-  const { data, loading } = useTopAffiliates();
-
-  // Pad with simulated entries if DB has few
-  const MOCK_EXTRAS: TopAffiliate[] = [
-    { rank: 2, displayName: "Trần T.B", totalLinks: 47, totalClicks: 892, totalCashback: 2_340_000 },
-    { rank: 3, displayName: "Lê M.C", totalLinks: 31, totalClicks: 645, totalCashback: 1_890_000 },
-    { rank: 4, displayName: "Phạm H.D", totalLinks: 28, totalClicks: 510, totalCashback: 1_450_000 },
-    { rank: 5, displayName: "Hoàng T.E", totalLinks: 22, totalClicks: 430, totalCashback: 1_120_000 },
-    { rank: 6, displayName: "Đặng Q.F", totalLinks: 19, totalClicks: 388, totalCashback: 890_000 },
-    { rank: 7, displayName: "Bùi T.G", totalLinks: 17, totalClicks: 310, totalCashback: 720_000 },
-    { rank: 8, displayName: "Ngô T.H", totalLinks: 14, totalClicks: 275, totalCashback: 560_000 },
-  ];
-
-  const display: TopAffiliate[] = data.length >= 5
-    ? data.slice(0, 8)
-    : [
-        ...(data.length > 0 ? data.map((d, i) => ({ ...d, rank: i + 1 })) : [
-          { rank: 1, displayName: "Nguyễn V.A", totalLinks: 63, totalClicks: 1240, totalCashback: 3_780_000 }
-        ]),
-        ...MOCK_EXTRAS.filter((_, i) => (data.length > 0 ? i >= data.length - 1 : i >= 1)),
-      ].slice(0, 8);
-
-  return (
-    <section className="space-y-4">
-      <div className="flex items-center gap-2">
-        <Trophy className="h-5 w-5 text-yellow-500 fill-yellow-400" />
-        <h2 className="text-xl font-bold">Top Affiliates Tuần Này</h2>
-        <Badge variant="outline" className="text-xs text-orange-600 border-orange-200 bg-orange-50">LIVE</Badge>
-      </div>
-
-      {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {[...Array(4)].map((_, i) => (
-            <div key={i} className="h-28 animate-pulse bg-muted/50 rounded-xl" />
-          ))}
-        </div>
-      ) : (
-        <>
-          {/* Top 3 podium */}
-          <div className="grid grid-cols-3 gap-3 mb-2">
-            {display.slice(0, 3).map((affiliate) => (
-              <div
-                key={affiliate.rank}
-                className={`relative rounded-2xl p-4 text-center border ${
-                  affiliate.rank === 1
-                    ? "bg-gradient-to-b from-yellow-50 to-amber-50 border-yellow-200 shadow-sm"
-                    : affiliate.rank === 2
-                    ? "bg-gradient-to-b from-gray-50 to-slate-50 border-gray-200"
-                    : "bg-gradient-to-b from-orange-50 to-amber-50/30 border-orange-100"
-                }`}
-              >
-                <div className="text-2xl mb-1">{RANK_MEDALS[affiliate.rank - 1]}</div>
-                <p className="font-bold text-sm text-gray-800">{affiliate.displayName}</p>
-                <p className="text-xs text-green-700 font-semibold mt-1">
-                  +{formatCurrency(affiliate.totalCashback)}
-                </p>
-                <div className="flex items-center justify-center gap-3 mt-2 text-[10px] text-gray-500">
-                  <span className="flex items-center gap-0.5">
-                    <Link2 className="h-3 w-3" />{affiliate.totalLinks} link
-                  </span>
-                  <span className="flex items-center gap-0.5">
-                    <MousePointerClick className="h-3 w-3" />{affiliate.totalClicks}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Rank 4–8 list */}
-          <div className="bg-white rounded-xl border border-gray-100 divide-y divide-gray-50">
-            {display.slice(3).map((affiliate) => (
-              <div key={affiliate.rank} className="flex items-center gap-4 px-4 py-3">
-                <span className="w-6 text-center text-sm font-bold text-gray-400">#{affiliate.rank}</span>
-                <div className="flex-1">
-                  <p className="font-medium text-sm text-gray-800">{affiliate.displayName}</p>
-                  <div className="flex items-center gap-3 text-xs text-gray-400 mt-0.5">
-                    <span>{affiliate.totalLinks} link</span>
-                    <span>{affiliate.totalClicks} click</span>
-                  </div>
-                </div>
-                <span className="text-sm font-bold text-green-600">+{formatCurrency(affiliate.totalCashback)}</span>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-    </section>
-  );
-}
 
 export default function Home() {
   const { isAuthenticated, user } = useAuth();
@@ -159,7 +39,6 @@ export default function Home() {
   }, [search]);
 
   const { data: categoriesData } = useListDealCategories();
-  const { data: trendingDeals, isLoading: isTrendingLoading } = useListTrendingDeals({ limit: 4 });
   const { data: dealsData, isLoading: isDealsLoading } = useListDeals(
     { search: debouncedSearch || undefined, category: activeCategory, limit: 12 },
     { query: { keepPreviousData: true } }
@@ -259,7 +138,7 @@ export default function Home() {
       </section>
 
       {/* Top Affiliates Leaderboard */}
-      <TopAffiliatesSection />
+      <HomeCashbackSection />
 
       {/* Search */}
       <section className="relative">
@@ -302,29 +181,11 @@ export default function Home() {
 
       {/* Trending Deals */}
       {!debouncedSearch && !activeCategory && (
-        <section>
-          <div className="flex items-center gap-2 mb-5">
-            <Flame className="h-6 w-6 text-orange-500 fill-orange-500" />
-            <h2 className="text-2xl font-bold">Deal Hot Hôm Nay</h2>
-          </div>
-          {isTrendingLoading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {[...Array(4)].map((_, i) => (
-                <Card key={i} className="h-[300px] animate-pulse bg-muted/50" />
-              ))}
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {trendingDeals?.map((deal) => (
-                <DealCard key={deal.id} deal={deal} isHot />
-              ))}
-            </div>
-          )}
-        </section>
+        <HotDealsSection />
       )}
 
       {/* All Deals */}
-      <section>
+      <section id="all-deals" className="scroll-mt-24">
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-2xl font-bold">
             {debouncedSearch
@@ -375,7 +236,7 @@ export default function Home() {
   );
 }
 
-function DealCard({ deal, isHot }: { deal: any; isHot?: boolean }) {
+function DealCard({ deal }: { deal: any }) {
   return (
     <Link href={`/deals/${deal.id}`}>
       <Card className="group cursor-pointer overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1 h-full flex flex-col border-border/50">
@@ -385,13 +246,6 @@ function DealCard({ deal, isHot }: { deal: any; isHot?: boolean }) {
             alt={deal.title}
             className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
           />
-          <div className="absolute top-2 left-2 flex flex-col gap-1">
-            {isHot && (
-              <Badge className="bg-red-500 hover:bg-red-600 text-white font-bold border-none shadow-sm gap-1">
-                <Flame className="w-3 h-3 fill-current" /> HOT
-              </Badge>
-            )}
-          </div>
           <div className="absolute top-2 right-2">
             <div className="bg-primary text-primary-foreground font-black px-3 py-1.5 rounded-full text-sm shadow-md">
               Hoàn {formatPercent(deal.cashbackPercent)}
