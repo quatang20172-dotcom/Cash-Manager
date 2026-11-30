@@ -17,6 +17,13 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  AccountingErrorResponse,
+  AccountingReportPage,
+  AccountingRequest,
+  AccountingRequestInput,
+  AccountingRequestPage,
+  AccountingReviewInput,
+  AccountingSummary,
   AddFundsBody,
   AuthIdentity,
   AuthProviders,
@@ -33,6 +40,8 @@ import type {
   DealsListResponse,
   FirebaseIdentityInput,
   HealthStatus,
+  ListAccountingReportsParams,
+  ListAccountingRequestsParams,
   ListDealsParams,
   ListOrdersParams,
   ListSellerOrdersParams,
@@ -64,6 +73,433 @@ type AwaitedInput<T> = PromiseLike<T> | T;
 type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+export const getGetAccountingSummaryUrl = () => {
+  return `/api/accounting/summary`;
+};
+
+export const getAccountingSummary = async (
+  options?: RequestInit,
+): Promise<AccountingSummary> => {
+  return customFetch<AccountingSummary>(getGetAccountingSummaryUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetAccountingSummaryQueryKey = () => {
+  return [`/api/accounting/summary`] as const;
+};
+
+export const getGetAccountingSummaryQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAccountingSummary>>,
+  TError = ErrorType<AccountingErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAccountingSummary>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetAccountingSummaryQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getAccountingSummary>>
+  > = ({ signal }) => getAccountingSummary({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getAccountingSummary>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetAccountingSummaryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getAccountingSummary>>
+>;
+export type GetAccountingSummaryQueryError = ErrorType<AccountingErrorResponse>;
+
+export function useGetAccountingSummary<
+  TData = Awaited<ReturnType<typeof getAccountingSummary>>,
+  TError = ErrorType<AccountingErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAccountingSummary>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetAccountingSummaryQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getListAccountingReportsUrl = (
+  params?: ListAccountingReportsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/accounting/reports?${stringifiedParams}`
+    : `/api/accounting/reports`;
+};
+
+export const listAccountingReports = async (
+  params?: ListAccountingReportsParams,
+  options?: RequestInit,
+): Promise<AccountingReportPage> => {
+  return customFetch<AccountingReportPage>(
+    getListAccountingReportsUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListAccountingReportsQueryKey = (
+  params?: ListAccountingReportsParams,
+) => {
+  return [`/api/accounting/reports`, ...(params ? [params] : [])] as const;
+};
+
+export const getListAccountingReportsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listAccountingReports>>,
+  TError = ErrorType<AccountingErrorResponse>,
+>(
+  params?: ListAccountingReportsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listAccountingReports>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListAccountingReportsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listAccountingReports>>
+  > = ({ signal }) =>
+    listAccountingReports(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listAccountingReports>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListAccountingReportsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listAccountingReports>>
+>;
+export type ListAccountingReportsQueryError =
+  ErrorType<AccountingErrorResponse>;
+
+export function useListAccountingReports<
+  TData = Awaited<ReturnType<typeof listAccountingReports>>,
+  TError = ErrorType<AccountingErrorResponse>,
+>(
+  params?: ListAccountingReportsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listAccountingReports>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListAccountingReportsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getListAccountingRequestsUrl = (
+  params?: ListAccountingRequestsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/accounting/requests?${stringifiedParams}`
+    : `/api/accounting/requests`;
+};
+
+export const listAccountingRequests = async (
+  params?: ListAccountingRequestsParams,
+  options?: RequestInit,
+): Promise<AccountingRequestPage> => {
+  return customFetch<AccountingRequestPage>(
+    getListAccountingRequestsUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListAccountingRequestsQueryKey = (
+  params?: ListAccountingRequestsParams,
+) => {
+  return [`/api/accounting/requests`, ...(params ? [params] : [])] as const;
+};
+
+export const getListAccountingRequestsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listAccountingRequests>>,
+  TError = ErrorType<AccountingErrorResponse>,
+>(
+  params?: ListAccountingRequestsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listAccountingRequests>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListAccountingRequestsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listAccountingRequests>>
+  > = ({ signal }) =>
+    listAccountingRequests(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listAccountingRequests>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListAccountingRequestsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listAccountingRequests>>
+>;
+export type ListAccountingRequestsQueryError =
+  ErrorType<AccountingErrorResponse>;
+
+export function useListAccountingRequests<
+  TData = Awaited<ReturnType<typeof listAccountingRequests>>,
+  TError = ErrorType<AccountingErrorResponse>,
+>(
+  params?: ListAccountingRequestsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listAccountingRequests>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListAccountingRequestsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getCreateAccountingRequestUrl = () => {
+  return `/api/accounting/requests`;
+};
+
+export const createAccountingRequest = async (
+  accountingRequestInput: AccountingRequestInput,
+  options?: RequestInit,
+): Promise<AccountingRequest> => {
+  return customFetch<AccountingRequest>(getCreateAccountingRequestUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(accountingRequestInput),
+  });
+};
+
+export const getCreateAccountingRequestMutationOptions = <
+  TError = ErrorType<AccountingErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createAccountingRequest>>,
+    TError,
+    { data: BodyType<AccountingRequestInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createAccountingRequest>>,
+  TError,
+  { data: BodyType<AccountingRequestInput> },
+  TContext
+> => {
+  const mutationKey = ["createAccountingRequest"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createAccountingRequest>>,
+    { data: BodyType<AccountingRequestInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createAccountingRequest(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateAccountingRequestMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createAccountingRequest>>
+>;
+export type CreateAccountingRequestMutationBody =
+  BodyType<AccountingRequestInput>;
+export type CreateAccountingRequestMutationError =
+  ErrorType<AccountingErrorResponse>;
+
+export const useCreateAccountingRequest = <
+  TError = ErrorType<AccountingErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createAccountingRequest>>,
+    TError,
+    { data: BodyType<AccountingRequestInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createAccountingRequest>>,
+  TError,
+  { data: BodyType<AccountingRequestInput> },
+  TContext
+> => {
+  return useMutation(getCreateAccountingRequestMutationOptions(options));
+};
+
+export const getReviewAccountingRequestUrl = (id: number) => {
+  return `/api/accounting/requests/${id}/review`;
+};
+
+export const reviewAccountingRequest = async (
+  id: number,
+  accountingReviewInput: AccountingReviewInput,
+  options?: RequestInit,
+): Promise<AccountingRequest> => {
+  return customFetch<AccountingRequest>(getReviewAccountingRequestUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(accountingReviewInput),
+  });
+};
+
+export const getReviewAccountingRequestMutationOptions = <
+  TError = ErrorType<AccountingErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reviewAccountingRequest>>,
+    TError,
+    { id: number; data: BodyType<AccountingReviewInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof reviewAccountingRequest>>,
+  TError,
+  { id: number; data: BodyType<AccountingReviewInput> },
+  TContext
+> => {
+  const mutationKey = ["reviewAccountingRequest"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof reviewAccountingRequest>>,
+    { id: number; data: BodyType<AccountingReviewInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return reviewAccountingRequest(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ReviewAccountingRequestMutationResult = NonNullable<
+  Awaited<ReturnType<typeof reviewAccountingRequest>>
+>;
+export type ReviewAccountingRequestMutationBody =
+  BodyType<AccountingReviewInput>;
+export type ReviewAccountingRequestMutationError =
+  ErrorType<AccountingErrorResponse>;
+
+export const useReviewAccountingRequest = <
+  TError = ErrorType<AccountingErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reviewAccountingRequest>>,
+    TError,
+    { id: number; data: BodyType<AccountingReviewInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof reviewAccountingRequest>>,
+  TError,
+  { id: number; data: BodyType<AccountingReviewInput> },
+  TContext
+> => {
+  return useMutation(getReviewAccountingRequestMutationOptions(options));
+};
 
 /**
  * @summary Health check

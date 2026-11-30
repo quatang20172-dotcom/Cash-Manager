@@ -27,6 +27,7 @@ import priceWatchRouter from "./price-watch";
 import groupBuyRouter from "./group-buy";
 import contentToolsRouter from "./content-tools";
 import productsRouter from "./products";
+import accountingRouter from "./accounting";
 
 const router: IRouter = Router();
 
@@ -76,5 +77,6 @@ for (const [path, load] of [
   });
 }
 router.use("/products", productsRouter);
+router.use("/accounting", accountingRouter);
 
 export default router;

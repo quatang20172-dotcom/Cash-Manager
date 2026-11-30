@@ -70,6 +70,8 @@ import PriceWatchPage from "@/pages/price-watch";
 import GroupBuyPage from "@/pages/group-buy";
 import ProductsPage from "@/pages/products";
 import AdminProducts from "@/pages/admin/products";
+import AccountingWorkspace from "@/pages/accounting";
+import { roleHome } from "@/lib/auth-errors";
 
 const queryClient = new QueryClient();
 
@@ -86,7 +88,7 @@ function ProtectedRoute({ component: Component, allowedRoles }: { component: any
   }
 
   if (allowedRoles && user && !allowedRoles.includes(user.role)) {
-    window.location.href = user.role === "seller" ? "/seller" : "/";
+    window.location.href = `${import.meta.env.BASE_URL.replace(/\/$/, "")}${roleHome(user.role)}`;
     return null;
   }
 
@@ -103,6 +105,7 @@ function AppRoutes() {
 
       {/* Admin pages — own full-screen layout (sidebar) */}
       <Route path="/admin" component={() => <ProtectedRoute component={AdminDashboard} allowedRoles={["admin"]} />} />
+      <Route path="/admin/accounting" component={() => <ProtectedRoute component={AccountingWorkspace} allowedRoles={["admin"]} />} />
       <Route path="/admin/users" component={() => <ProtectedRoute component={AdminUsers} allowedRoles={["admin"]} />} />
       <Route path="/admin/withdrawals" component={() => <ProtectedRoute component={AdminWithdrawals} allowedRoles={["admin"]} />} />
       <Route path="/admin/orders" component={() => <ProtectedRoute component={AdminOrders} allowedRoles={["admin"]} />} />
@@ -128,6 +131,7 @@ function AppRoutes() {
           <Switch>
             {/* Public routes */}
             <Route path="/" component={Home} />
+            <Route path="/accounting" component={() => <ProtectedRoute component={AccountingWorkspace} allowedRoles={["accountant"]} />} />
             <Route path="/deals/:id" component={DealDetail} />
             <Route path="/affiliate" component={Affiliate} />
             <Route path="/products" component={ProductsPage} />

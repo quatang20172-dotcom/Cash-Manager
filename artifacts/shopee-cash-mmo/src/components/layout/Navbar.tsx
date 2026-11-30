@@ -43,6 +43,7 @@ export function Navbar() {
   const [location] = useLocation();
 
   const isSeller = user?.role === "seller";
+  const isAccountant = user?.role === "accountant";
 
   const [levelBadge, setLevelBadge] = useState<{ emoji: string; level: number; coins: number } | null>(null);
 
@@ -107,7 +108,11 @@ export function Navbar() {
     { href: "/rewards", label: "Đổi thưởng XP", icon: Gift },
   ];
 
-  const links: NavItem[] = isSeller ? sellerLinks : isAuthenticated ? shopperLinks : guestLinks;
+  const accountantLinks: NavItem[] = [
+    { href: "/accounting", label: "Kế toán & Báo cáo", icon: BarChart2 },
+    { href: "/account/security", label: "Bảo mật", icon: Shield },
+  ];
+  const links: NavItem[] = isAccountant ? accountantLinks : isSeller ? sellerLinks : isAuthenticated ? shopperLinks : guestLinks;
 
   const isActive = (href: string) => {
     if (href === "/") return location === "/";
@@ -225,7 +230,22 @@ export function Navbar() {
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                {isSeller ? (
+                {isAccountant ? (
+                  <>
+                    <DropdownMenuItem asChild>
+                      <Link href="/accounting" className="w-full cursor-pointer flex items-center">
+                        <BarChart2 className="mr-2 h-4 w-4" />
+                        <span>Kế toán & Báo cáo</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/account/security" className="w-full cursor-pointer flex items-center">
+                        <Shield className="mr-2 h-4 w-4" />
+                        <span>Bảo mật & 2FA</span>
+                      </Link>
+                    </DropdownMenuItem>
+                  </>
+                ) : isSeller ? (
                   <>
                     <DropdownMenuItem asChild>
                       <Link href="/seller" className="w-full cursor-pointer flex items-center">

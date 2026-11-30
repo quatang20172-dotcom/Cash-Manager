@@ -27,6 +27,90 @@ tags:
     description: Seller affiliate shop links
 
 paths:
+  /accounting/summary:
+    get:
+      operationId: getAccountingSummary
+      tags: [accounting]
+      responses:
+        "200":
+          description: Read-only financial totals; admin and accountant only
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountingSummary"
+        default:
+          $ref: "#/components/responses/AccountingError"
+  /accounting/reports:
+    get:
+      operationId: listAccountingReports
+      tags: [accounting]
+      parameters:
+        - {name: page, in: query, schema: {type: integer, minimum: 1, maximum: 1000000, default: 1}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        "200":
+          description: Paginated read-only transaction report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountingReportPage"
+        default:
+          $ref: "#/components/responses/AccountingError"
+  /accounting/requests:
+    get:
+      operationId: listAccountingRequests
+      tags: [accounting]
+      parameters:
+        - {name: page, in: query, schema: {type: integer, minimum: 1, maximum: 1000000, default: 1}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        "200":
+          description: Accountants see their own requests; admins see all requests
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountingRequestPage"
+        default:
+          $ref: "#/components/responses/AccountingError"
+    post:
+      operationId: createAccountingRequest
+      tags: [accounting]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountingRequestInput"
+      responses:
+        "201":
+          description: Request submitted by accountant; no money is moved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountingRequest"
+        default:
+          $ref: "#/components/responses/AccountingError"
+  /accounting/requests/{id}/review:
+    post:
+      operationId: reviewAccountingRequest
+      tags: [accounting]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountingReviewInput"
+      responses:
+        "200":
+          description: Admin records a decision; this does not transfer money
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountingRequest"
+        default:
+          $ref: "#/components/responses/AccountingError"
   /healthz:
     get:
       operationId: healthCheck
@@ -685,7 +769,90 @@ paths:
                 format: binary
 
 components:
+  responses:
+    AccountingError:
+      description: Validation, authentication, authorization, or state conflict error
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [message]
+            properties:
+              message: {type: string}
   schemas:
+    AccountingSummary:
+      type: object
+      required: [cashbackTotal, withdrawalsCompleted, withdrawalsPending, pendingWithdrawalCount, pendingRequestCount, transactionCount]
+      properties:
+        cashbackTotal: {type: number}
+        withdrawalsCompleted: {type: number}
+        withdrawalsPending: {type: number}
+        pendingWithdrawalCount: {type: integer}
+        pendingRequestCount: {type: integer}
+        transactionCount: {type: integer}
+    AccountingReport:
+      type: object
+      required: [id, userId, userName, type, amount, description, status, createdAt]
+      properties:
+        id: {type: integer}
+        userId: {type: integer}
+        userName: {type: string}
+        type: {type: string, enum: [cashback, withdrawal, referral, bonus]}
+        amount: {type: number}
+        description: {type: string}
+        status: {type: string, enum: [pending, completed, failed]}
+        createdAt: {type: string, format: date-time}
+    AccountingReportPage:
+      type: object
+      required: [items, total, page, limit]
+      properties:
+        items:
+          type: array
+          items: {$ref: "#/components/schemas/AccountingReport"}
+        total: {type: integer}
+        page: {type: integer}
+        limit: {type: integer}
+    AccountingRequest:
+      type: object
+      required: [id, createdBy, creatorName, title, description, amount, status, createdAt, reviewedAt, reviewedBy, reviewerName, reviewNote]
+      properties:
+        id: {type: integer}
+        createdBy: {type: integer}
+        creatorName: {type: string}
+        title: {type: string}
+        description: {type: string}
+        amount: {type: ["number", "null"]}
+        status: {type: string, enum: [pending, approved, rejected]}
+        createdAt: {type: string, format: date-time}
+        reviewedAt: {type: ["string", "null"], format: date-time}
+        reviewedBy: {type: ["integer", "null"]}
+        reviewerName: {type: ["string", "null"]}
+        reviewNote: {type: ["string", "null"]}
+    AccountingRequestPage:
+      type: object
+      required: [items, total, page, limit]
+      properties:
+        items:
+          type: array
+          items: {$ref: "#/components/schemas/AccountingRequest"}
+        total: {type: integer}
+        page: {type: integer}
+        limit: {type: integer}
+    AccountingRequestInput:
+      type: object
+      additionalProperties: false
+      required: [title, description]
+      properties:
+        title: {type: string, minLength: 3, maxLength: 160}
+        description: {type: string, minLength: 10, maxLength: 3000}
+        amount: {type: ["number", "null"], minimum: 1, maximum: 1000000000000}
+    AccountingReviewInput:
+      type: object
+      additionalProperties: false
+      required: [decision, note]
+      properties:
+        decision: {type: string, enum: [approved, rejected]}
+        note: {type: string, minLength: 3, maxLength: 1000}
     HealthStatus:
       type: object
       properties:
@@ -826,7 +993,7 @@ components:
           type: string
         role:
           type: string
-          enum: [shopper, seller, admin]
+          enum: [shopper, seller, accountant, admin]
         referralCode:
           type: string
         avatarUrl:

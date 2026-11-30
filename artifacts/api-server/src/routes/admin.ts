@@ -138,7 +138,7 @@ router.get("/users", async (req: AuthRequest, res) => {
   });
 });
 
-router.patch("/users/:id", async (req: AuthRequest, res) => {
+router.patch("/users/:id", require2faRecent, async (req: AuthRequest, res) => {
   const { id } = req.params;
   const { role, name, note } = req.body as { role?: string; name?: string; note?: string };
 
@@ -146,6 +146,10 @@ router.patch("/users/:id", async (req: AuthRequest, res) => {
   const params: any[] = [];
 
   if (role) {
+    if (!["shopper", "seller", "accountant", "admin"].includes(role)) {
+      res.status(400).json({ message: "Vai trò không hợp lệ" });
+      return;
+    }
     params.push(role);
     updates.push(`role = $${params.length}`);
   }
@@ -173,7 +177,7 @@ router.patch("/users/:id", async (req: AuthRequest, res) => {
 router.patch("/users/:id/role", require2faRecent, async (req: AuthRequest, res) => {
   const { id } = req.params;
   const { role } = req.body as { role?: string };
-  if (!role || !["shopper", "seller", "admin"].includes(role)) {
+  if (!role || !["shopper", "seller", "accountant", "admin"].includes(role)) {
     res.status(400).json({ message: "Vai trò không hợp lệ" });
     return;
   }

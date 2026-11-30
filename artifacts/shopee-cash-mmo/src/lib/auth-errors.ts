@@ -71,5 +71,5 @@ export function describeZaloError(raw: string): string {
 }
 
 export function roleHome(role: string): string {
-  return role === "admin" ? "/admin" : role === "seller" ? "/seller" : "/";
+  return role === "admin" ? "/admin" : role === "accountant" ? "/accounting" : role === "seller" ? "/seller" : "/";
 }

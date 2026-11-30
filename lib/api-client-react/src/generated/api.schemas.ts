@@ -5,6 +5,124 @@
  * ShopeeCash MMO API
  * OpenAPI spec version: 0.1.0
  */
+export interface AccountingSummary {
+  cashbackTotal: number;
+  withdrawalsCompleted: number;
+  withdrawalsPending: number;
+  pendingWithdrawalCount: number;
+  pendingRequestCount: number;
+  transactionCount: number;
+}
+
+export type AccountingReportType =
+  (typeof AccountingReportType)[keyof typeof AccountingReportType];
+
+export const AccountingReportType = {
+  cashback: "cashback",
+  withdrawal: "withdrawal",
+  referral: "referral",
+  bonus: "bonus",
+} as const;
+
+export type AccountingReportStatus =
+  (typeof AccountingReportStatus)[keyof typeof AccountingReportStatus];
+
+export const AccountingReportStatus = {
+  pending: "pending",
+  completed: "completed",
+  failed: "failed",
+} as const;
+
+export interface AccountingReport {
+  id: number;
+  userId: number;
+  userName: string;
+  type: AccountingReportType;
+  amount: number;
+  description: string;
+  status: AccountingReportStatus;
+  createdAt: string;
+}
+
+export interface AccountingReportPage {
+  items: AccountingReport[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export type AccountingRequestStatus =
+  (typeof AccountingRequestStatus)[keyof typeof AccountingRequestStatus];
+
+export const AccountingRequestStatus = {
+  pending: "pending",
+  approved: "approved",
+  rejected: "rejected",
+} as const;
+
+export interface AccountingRequest {
+  id: number;
+  createdBy: number;
+  creatorName: string;
+  title: string;
+  description: string;
+  /** @nullable */
+  amount: number | null;
+  status: AccountingRequestStatus;
+  createdAt: string;
+  /** @nullable */
+  reviewedAt: string | null;
+  /** @nullable */
+  reviewedBy: number | null;
+  /** @nullable */
+  reviewerName: string | null;
+  /** @nullable */
+  reviewNote: string | null;
+}
+
+export interface AccountingRequestPage {
+  items: AccountingRequest[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface AccountingRequestInput {
+  /**
+   * @minLength 3
+   * @maxLength 160
+   */
+  title: string;
+  /**
+   * @minLength 10
+   * @maxLength 3000
+   */
+  description: string;
+  /**
+   * @minimum 1
+   * @maximum 1000000000000
+   * @nullable
+   */
+  amount?: number | null;
+}
+
+export type AccountingReviewInputDecision =
+  (typeof AccountingReviewInputDecision)[keyof typeof AccountingReviewInputDecision];
+
+export const AccountingReviewInputDecision = {
+  approved: "approved",
+  rejected: "rejected",
+} as const;
+
+export interface AccountingReviewInput {
+  decision: AccountingReviewInputDecision;
+  /**
+   * @minLength 3
+   * @maxLength 1000
+   */
+  note: string;
+}
+
 export interface HealthStatus {
   status: string;
 }
@@ -49,6 +167,7 @@ export type UserRole = (typeof UserRole)[keyof typeof UserRole];
 export const UserRole = {
   shopper: "shopper",
   seller: "seller",
+  accountant: "accountant",
   admin: "admin",
 } as const;
 
@@ -503,6 +622,36 @@ export interface BulkCreateLinksResponse {
   failed: number;
   links: SellerShopLink[];
 }
+
+export type AccountingErrorResponse = {
+  message: string;
+};
+
+export type ListAccountingReportsParams = {
+  /**
+   * @minimum 1
+   * @maximum 1000000
+   */
+  page?: number;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number;
+};
+
+export type ListAccountingRequestsParams = {
+  /**
+   * @minimum 1
+   * @maximum 1000000
+   */
+  page?: number;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number;
+};
 
 export type StartZaloAuthParams = {
   intent?: StartZaloAuthIntent;

@@ -7,6 +7,147 @@
  */
 import * as zod from "zod";
 
+export const GetAccountingSummaryResponse = zod.object({
+  cashbackTotal: zod.number(),
+  withdrawalsCompleted: zod.number(),
+  withdrawalsPending: zod.number(),
+  pendingWithdrawalCount: zod.number(),
+  pendingRequestCount: zod.number(),
+  transactionCount: zod.number(),
+});
+
+export const listAccountingReportsQueryPageDefault = 1;
+export const listAccountingReportsQueryPageMax = 1000000;
+
+export const listAccountingReportsQueryLimitDefault = 20;
+export const listAccountingReportsQueryLimitMax = 100;
+
+export const ListAccountingReportsQueryParams = zod.object({
+  page: zod.coerce
+    .number()
+    .min(1)
+    .max(listAccountingReportsQueryPageMax)
+    .default(listAccountingReportsQueryPageDefault),
+  limit: zod.coerce
+    .number()
+    .min(1)
+    .max(listAccountingReportsQueryLimitMax)
+    .default(listAccountingReportsQueryLimitDefault),
+});
+
+export const ListAccountingReportsResponse = zod.object({
+  items: zod.array(
+    zod.object({
+      id: zod.number(),
+      userId: zod.number(),
+      userName: zod.string(),
+      type: zod.enum(["cashback", "withdrawal", "referral", "bonus"]),
+      amount: zod.number(),
+      description: zod.string(),
+      status: zod.enum(["pending", "completed", "failed"]),
+      createdAt: zod.coerce.date(),
+    }),
+  ),
+  total: zod.number(),
+  page: zod.number(),
+  limit: zod.number(),
+});
+
+export const listAccountingRequestsQueryPageDefault = 1;
+export const listAccountingRequestsQueryPageMax = 1000000;
+
+export const listAccountingRequestsQueryLimitDefault = 20;
+export const listAccountingRequestsQueryLimitMax = 100;
+
+export const ListAccountingRequestsQueryParams = zod.object({
+  page: zod.coerce
+    .number()
+    .min(1)
+    .max(listAccountingRequestsQueryPageMax)
+    .default(listAccountingRequestsQueryPageDefault),
+  limit: zod.coerce
+    .number()
+    .min(1)
+    .max(listAccountingRequestsQueryLimitMax)
+    .default(listAccountingRequestsQueryLimitDefault),
+});
+
+export const ListAccountingRequestsResponse = zod.object({
+  items: zod.array(
+    zod.object({
+      id: zod.number(),
+      createdBy: zod.number(),
+      creatorName: zod.string(),
+      title: zod.string(),
+      description: zod.string(),
+      amount: zod.number().nullable(),
+      status: zod.enum(["pending", "approved", "rejected"]),
+      createdAt: zod.coerce.date(),
+      reviewedAt: zod.coerce.date().nullable(),
+      reviewedBy: zod.number().nullable(),
+      reviewerName: zod.string().nullable(),
+      reviewNote: zod.string().nullable(),
+    }),
+  ),
+  total: zod.number(),
+  page: zod.number(),
+  limit: zod.number(),
+});
+
+export const createAccountingRequestBodyTitleMin = 3;
+export const createAccountingRequestBodyTitleMax = 160;
+
+export const createAccountingRequestBodyDescriptionMin = 10;
+export const createAccountingRequestBodyDescriptionMax = 3000;
+
+export const createAccountingRequestBodyAmountMax = 1000000000000;
+
+export const CreateAccountingRequestBody = zod.object({
+  title: zod
+    .string()
+    .min(createAccountingRequestBodyTitleMin)
+    .max(createAccountingRequestBodyTitleMax),
+  description: zod
+    .string()
+    .min(createAccountingRequestBodyDescriptionMin)
+    .max(createAccountingRequestBodyDescriptionMax),
+  amount: zod
+    .number()
+    .min(1)
+    .max(createAccountingRequestBodyAmountMax)
+    .nullish(),
+});
+
+export const ReviewAccountingRequestParams = zod.object({
+  id: zod.coerce.number().min(1),
+});
+
+export const reviewAccountingRequestBodyNoteMin = 3;
+export const reviewAccountingRequestBodyNoteMax = 1000;
+
+export const ReviewAccountingRequestBody = zod.object({
+  decision: zod.enum(["approved", "rejected"]),
+  note: zod
+    .string()
+    .min(reviewAccountingRequestBodyNoteMin)
+    .max(reviewAccountingRequestBodyNoteMax),
+});
+
+export const ReviewAccountingRequestResponse = zod.object({
+  id: zod.number(),
+  createdBy: zod.number(),
+  creatorName: zod.string(),
+  title: zod.string(),
+  description: zod.string(),
+  amount: zod.number().nullable(),
+  status: zod.enum(["pending", "approved", "rejected"]),
+  createdAt: zod.coerce.date(),
+  reviewedAt: zod.coerce.date().nullable(),
+  reviewedBy: zod.number().nullable(),
+  reviewerName: zod.string().nullable(),
+  reviewNote: zod.string().nullable(),
+});
+
 /**
  * @summary Health check
  */
@@ -91,7 +232,7 @@ export const AuthFirebaseResponse = zod.object({
     id: zod.number(),
     email: zod.string(),
     name: zod.string(),
-    role: zod.enum(["shopper", "seller", "admin"]),
+    role: zod.enum(["shopper", "seller", "accountant", "admin"]),
     referralCode: zod.string(),
     avatarUrl: zod.string().optional(),
     createdAt: zod.coerce.date(),
@@ -134,7 +275,7 @@ export const AuthExchangeResponse = zod.object({
     id: zod.number(),
     email: zod.string(),
     name: zod.string(),
-    role: zod.enum(["shopper", "seller", "admin"]),
+    role: zod.enum(["shopper", "seller", "accountant", "admin"]),
     referralCode: zod.string(),
     avatarUrl: zod.string().optional(),
     createdAt: zod.coerce.date(),
@@ -155,7 +296,7 @@ export const AuthLoginResponse = zod.object({
     id: zod.number(),
     email: zod.string(),
     name: zod.string(),
-    role: zod.enum(["shopper", "seller", "admin"]),
+    role: zod.enum(["shopper", "seller", "accountant", "admin"]),
     referralCode: zod.string(),
     avatarUrl: zod.string().optional(),
     createdAt: zod.coerce.date(),
@@ -177,7 +318,7 @@ export const GetMeResponse = zod.object({
   id: zod.number(),
   email: zod.string(),
   name: zod.string(),
-  role: zod.enum(["shopper", "seller", "admin"]),
+  role: zod.enum(["shopper", "seller", "accountant", "admin"]),
   referralCode: zod.string(),
   avatarUrl: zod.string().optional(),
   createdAt: zod.coerce.date(),

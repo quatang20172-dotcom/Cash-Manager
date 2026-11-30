@@ -6,8 +6,9 @@ import { Search, ChevronLeft, ChevronRight, UserCog, ShieldCheck } from "lucide-
 
 const ROLES = [
   { value: "", label: "Tất cả" },
-  { value: "shopper", label: "Shopper" },
-  { value: "seller", label: "Seller" },
+  { value: "shopper", label: "Khách hàng" },
+  { value: "seller", label: "Doanh nghiệp" },
+  { value: "accountant", label: "Kế toán" },
   { value: "admin", label: "Admin" },
 ];
 

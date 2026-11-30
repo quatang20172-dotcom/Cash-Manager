@@ -11,6 +11,7 @@ const NAV = [
   { href: "/admin", label: "Tổng quan", icon: LayoutDashboard, exact: true },
   { href: "/admin/users", label: "Người dùng", icon: Users },
   { href: "/admin/withdrawals", label: "Thanh toán", icon: CreditCard },
+  { href: "/admin/accounting", label: "Đề nghị kế toán", icon: FileText },
   { href: "/admin/orders", label: "Đơn hàng & Link", icon: ShoppingBag },
   { href: "/admin/coupons", label: "Mã giảm giá", icon: Tag },
   { href: "/admin/products", label: "Sản phẩm hoàn tiền", icon: Package },
