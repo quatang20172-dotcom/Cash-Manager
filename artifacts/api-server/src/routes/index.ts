@@ -26,8 +26,6 @@ import sellerLinksRouter from "./seller-links";
 import priceWatchRouter from "./price-watch";
 import groupBuyRouter from "./group-buy";
 import contentToolsRouter from "./content-tools";
-import aiAgentRouter from "./ai-agent";
-import sellerAiRouter from "./seller-ai";
 import productsRouter from "./products";
 
 const router: IRouter = Router();
@@ -59,8 +57,24 @@ router.use("/seller-links", sellerLinksRouter);
 router.use("/price-watch", priceWatchRouter);
 router.use("/group-buy", groupBuyRouter);
 router.use("/content", contentToolsRouter);
-router.use("/ai-agent", aiAgentRouter);
-router.use("/seller-ai", sellerAiRouter);
+// AI modules validate their configuration when imported. Load them only when
+// requested so an unconfigured AI provider cannot take login/admin offline.
+for (const [path, load] of [
+  ["/ai-agent", () => import("./ai-agent")],
+  ["/seller-ai", () => import("./seller-ai")],
+] as const) {
+  router.use(path, async (req, res, next) => {
+    if (!process.env.AI_INTEGRATIONS_OPENAI_BASE_URL || !process.env.AI_INTEGRATIONS_OPENAI_API_KEY) {
+      res.status(503).json({
+        code: "AI_NOT_CONFIGURED",
+        message: "Tính năng AI chưa được cấu hình. Các chức năng khác vẫn hoạt động bình thường.",
+      });
+      return;
+    }
+    const { default: aiRouter } = await load();
+    aiRouter(req, res, next);
+  });
+}
 router.use("/products", productsRouter);
 
 export default router;

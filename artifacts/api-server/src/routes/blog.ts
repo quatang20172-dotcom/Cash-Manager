@@ -7,10 +7,10 @@ import OpenAI from "openai";
 
 const router = Router();
 
-const openai = new OpenAI({
+const openai = process.env.AI_INTEGRATIONS_OPENAI_BASE_URL && process.env.AI_INTEGRATIONS_OPENAI_API_KEY ? new OpenAI({
   baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
   apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
-});
+}) : null;
 
 function adminOnly(req: AuthRequest, res: any): boolean {
   if (req.userRole !== "admin") { res.status(403).json({ message: "Không có quyền" }); return false; }
@@ -130,6 +130,13 @@ router.get("/posts/:slug", async (req, res) => {
 // ── AI SEO ────────────────────────────────────────────────────────
 
 router.post("/admin/ai-seo", requireAuth, async (req: AuthRequest, res) => {
+  if (!openai) {
+    res.status(503).json({
+      code: "AI_NOT_CONFIGURED",
+      message: "Tính năng AI chưa được cấu hình. Các chức năng khác vẫn hoạt động bình thường.",
+    });
+    return;
+  }
   if (!adminOnly(req, res)) return;
   try {
     const { title, content, category } = req.body;

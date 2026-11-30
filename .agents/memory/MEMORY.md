@@ -1,0 +1,1 @@
+- [Optional AI availability](optional-ai.md) — missing AI configuration must not prevent login or administration.
